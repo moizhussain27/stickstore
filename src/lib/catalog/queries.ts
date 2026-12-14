@@ -195,3 +195,25 @@ export async function getProductsByCategory(slug: string) {
 export async function getProductBySlug(slug: string) {
   return (await getProducts()).find((p) => p.slug === slug) ?? null;
 }
+
+export async function getStoreSettings(): Promise<{
+  shippingFee: number;
+  freeShippingThreshold: number | null;
+}> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+  if (!isSupabaseConfigured) return { shippingFee: 0, freeShippingThreshold: null };
+
+  const { data, error } = await createPublicClient()
+    .from("store_settings")
+    .select("shipping_fee, free_shipping_threshold")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error || !data) return { shippingFee: 0, freeShippingThreshold: null };
+  return {
+    shippingFee: Number(data.shipping_fee ?? 0),
+    freeShippingThreshold:
+      data.free_shipping_threshold === null ? null : Number(data.free_shipping_threshold),
+  };
+}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { Button } from "@/components/ui/button";
+import { calculateBestFreeUnits } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
 
@@ -268,6 +269,17 @@ export function ProductDetail({
               </div>
             )}
           </div>
+
+          {eligiblePromos.length > 0 && (() => {
+            const preview = calculateBestFreeUnits(qty, eligiblePromos);
+            if (preview.freeUnits <= 0) return null;
+            return (
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-peel-soft px-3.5 py-1.5 text-xs font-semibold text-peel">
+                <Gift className="size-3.5 shrink-0" />
+                Buy {qty} → Get <strong>+{preview.freeUnits} FREE</strong> ({qty + preview.freeUnits} total delivered)
+              </p>
+            );
+          })()}
         </div>
 
         {/* Add to Bag CTA */}

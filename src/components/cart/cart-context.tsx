@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import type { CartEvaluation } from "@/lib/promotions/engine";
 
 export type CartItem = {
   key: string;
@@ -61,14 +71,22 @@ function subscribe(cb: () => void) {
 
 type CartContextValue = {
   items: CartItem[];
+  evaluation: CartEvaluation | null;
+  isValidating: boolean;
+  validationError: string | null;
   drawerOpen: boolean;
+  /** Paid units in the bag */
   totalCount: number;
+  /** Server-validated unlocked free units */
+  freeCount: number;
   openDrawer: () => void;
   closeDrawer: () => void;
   addItem: (item: Omit<CartItem, "key">) => void;
+  addQuantityByProduct: (productId: string, delta: number) => void;
   updateQty: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
   clearCart: () => void;
+  revalidate: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -76,6 +94,56 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const items = useSyncExternalStore(subscribe, readStorage, () => EMPTY);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [evaluationState, setEvaluationState] = useState<{
+    signature: string;
+    data: CartEvaluation | null;
+    error: string | null;
+  }>({ signature: "", data: null, error: null });
+  const [nonce, setNonce] = useState(0);
+
+  // Stable signature of `{ variantId, quantity }` sent to the server.
+  const payloadSignature = useMemo(
+    () => JSON.stringify(items.map((i) => ({ variantId: i.variantId, quantity: i.quantity }))),
+    [items],
+  );
+
+  // Authoritative server-side cart + promotion validation whenever bag items change.
+  useEffect(() => {
+    if (items.length === 0) return;
+    const controller = new AbortController();
+    const requestSig = `${payloadSignature}#${nonce}`;
+
+    fetch("/api/cart/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Failed to validate bag.");
+        return (await res.json()) as CartEvaluation;
+      })
+      .then((data) => {
+        setEvaluationState({ signature: requestSig, data, error: null });
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setEvaluationState((prev) => ({
+          signature: requestSig,
+          data: prev.data,
+          error: "Could not refresh server pricing. Please try again.",
+        }));
+      });
+
+    return () => controller.abort();
+  }, [items, payloadSignature, nonce]);
+
+  const currentSig = `${payloadSignature}#${nonce}`;
+  const evaluation = items.length === 0 ? null : evaluationState.data;
+  const isValidating = items.length > 0 && evaluationState.signature !== currentSig;
+  const validationError = items.length === 0 ? null : evaluationState.error;
 
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
@@ -85,16 +153,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const prev = readStorage();
     const existing = prev.find((i) => i.key === key);
     const next = existing
-      ? prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + incoming.quantity } : i))
-      : [...prev, { ...incoming, key }];
+      ? prev.map((i) => (i.key === key ? { ...i, quantity: Math.min(500, i.quantity + incoming.quantity) } : i))
+      : [...prev, { ...incoming, key, quantity: Math.min(500, Math.max(1, incoming.quantity)) }];
     writeStorage(next);
     setDrawerOpen(true);
   }, []);
 
+  const addQuantityByProduct = useCallback((productId: string, delta: number) => {
+    if (delta <= 0) return;
+    const prev = readStorage();
+    const target = prev.find((i) => i.productId === productId);
+    if (!target) return;
+    const next = prev.map((i) =>
+      i.key === target.key ? { ...i, quantity: Math.min(500, i.quantity + delta) } : i,
+    );
+    writeStorage(next);
+  }, []);
+
   const updateQty = useCallback((key: string, quantity: number) => {
     const prev = readStorage();
+    const clamped = Math.min(500, Math.floor(quantity));
     const next =
-      quantity <= 0 ? prev.filter((i) => i.key !== key) : prev.map((i) => (i.key === key ? { ...i, quantity } : i));
+      clamped <= 0 ? prev.filter((i) => i.key !== key) : prev.map((i) => (i.key === key ? { ...i, quantity: clamped } : i));
     writeStorage(next);
   }, []);
 
@@ -103,12 +183,46 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearCart = useCallback(() => writeStorage(EMPTY), []);
+  const revalidate = useCallback(() => setNonce((n) => n + 1), []);
 
   const totalCount = useMemo(() => items.reduce((sum, i) => sum + i.quantity, 0), [items]);
+  const freeCount = evaluation?.totals.freeItemCount ?? 0;
 
   const value = useMemo(
-    () => ({ items, drawerOpen, totalCount, openDrawer, closeDrawer, addItem, updateQty, removeItem, clearCart }),
-    [items, drawerOpen, totalCount, openDrawer, closeDrawer, addItem, updateQty, removeItem, clearCart],
+    () => ({
+      items,
+      evaluation,
+      isValidating,
+      validationError,
+      drawerOpen,
+      totalCount,
+      freeCount,
+      openDrawer,
+      closeDrawer,
+      addItem,
+      addQuantityByProduct,
+      updateQty,
+      removeItem,
+      clearCart,
+      revalidate,
+    }),
+    [
+      items,
+      evaluation,
+      isValidating,
+      validationError,
+      drawerOpen,
+      totalCount,
+      freeCount,
+      openDrawer,
+      closeDrawer,
+      addItem,
+      addQuantityByProduct,
+      updateQty,
+      removeItem,
+      clearCart,
+      revalidate,
+    ],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

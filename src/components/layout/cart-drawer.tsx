@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "framer-motion";
-import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Gift, Loader2, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -11,12 +11,24 @@ import { buttonClass } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
 
 /**
- * Interactive slide-in bag drawer.
- * Displays real persisted items from CartProvider; Phase 3 attaches the centralized
- * promotion engine and server-side pricing validation before checkout.
+ * Interactive slide-in bag drawer backed by server-validated CartEvaluation.
+ * Clearly separates purchased items, unlocked FREE bonus items, next-tier nudges,
+ * and authoritative subtotal/discount/total breakdown.
  */
 export function CartDrawer() {
-  const { items, drawerOpen, totalCount, closeDrawer, updateQty, removeItem } = useCart();
+  const {
+    items,
+    evaluation,
+    isValidating,
+    validationError,
+    drawerOpen,
+    totalCount,
+    freeCount,
+    closeDrawer,
+    updateQty,
+    removeItem,
+    addQuantityByProduct,
+  } = useCart();
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -29,9 +41,9 @@ export function CartDrawer() {
     };
   }, [drawerOpen, closeDrawer]);
 
-  const pricedItems = items.filter((i) => i.unitPrice !== null);
-  const subtotal = pricedItems.reduce((sum, i) => sum + (i.unitPrice ?? 0) * i.quantity, 0);
-  const hasUnpriced = items.some((i) => i.unitPrice === null);
+  const evalByVariant = new Map((evaluation?.items ?? []).map((l) => [l.variantId, l]));
+  const freeItems = evaluation?.freeItems ?? [];
+  const topHint = evaluation?.nextTierHints[0] ?? null;
 
   return (
     <AnimatePresence>
@@ -54,13 +66,16 @@ export function CartDrawer() {
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
           >
             <header className="flex items-center justify-between border-b-2 border-ink bg-card px-5 py-4">
-              <h2 className="flex items-center gap-2.5 text-xl font-extrabold uppercase tracking-tight">
+              <div className="flex items-center gap-2.5">
                 <ShoppingBag className="size-5 text-peel" strokeWidth={2.5} />
-                Your Bag
+                <h2 className="text-lg font-black uppercase tracking-tight">Your Bag</h2>
                 {totalCount > 0 && (
-                  <span className="rounded-full bg-ink px-2.5 py-0.5 font-mono text-xs text-card">{totalCount}</span>
+                  <span className="rounded-full bg-ink px-2.5 py-0.5 font-mono text-xs font-bold text-card">
+                    {totalCount}
+                    {freeCount > 0 ? ` + ${freeCount} free` : ""}
+                  </span>
                 )}
-              </h2>
+              </div>
               <button
                 type="button"
                 onClick={closeDrawer}
@@ -92,87 +107,194 @@ export function CartDrawer() {
               </div>
             ) : (
               <>
-                <ul className="flex-1 divide-y divide-line overflow-y-auto px-5 py-2">
-                  {items.map((item) => (
-                    <li key={item.key} className="flex gap-4 py-4">
-                      <Link
-                        href={`/product/${item.productSlug}`}
-                        onClick={closeDrawer}
-                        className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border-2 border-ink bg-paper-deep"
-                      >
-                        {item.imageUrl && (
-                          <Image src={item.imageUrl} alt={item.productName} fill sizes="80px" className="object-cover" />
-                        )}
-                      </Link>
-                      <div className="flex min-w-0 flex-1 flex-col justify-between">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <Link
-                              href={`/product/${item.productSlug}`}
-                              onClick={closeDrawer}
-                              className="line-clamp-1 font-display text-sm font-bold hover:text-peel"
-                            >
-                              {item.productName}
-                            </Link>
-                            <p className="mt-0.5 text-xs text-ink-soft">{item.variantName}</p>
-                            {item.promoGroup && (
-                              <span className="mt-1.5 inline-block rounded-full bg-peel-soft px-2 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-peel">
-                                Offer eligible
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(item.key)}
-                            className="p-1 text-ink-mute transition-colors hover:text-peel"
-                            aria-label={`Remove ${item.productName}`}
-                          >
-                            <Trash2 className="size-4" />
-                          </button>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-between">
-                          <div className="inline-flex items-center rounded-full border-2 border-ink bg-card">
-                            <button
-                              type="button"
-                              onClick={() => updateQty(item.key, item.quantity - 1)}
-                              className="grid size-7 place-items-center rounded-l-full hover:bg-paper"
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus className="size-3.5" />
-                            </button>
-                            <span className="min-w-8 text-center font-mono text-xs font-semibold">{item.quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(item.key, item.quantity + 1)}
-                              className="grid size-7 place-items-center rounded-r-full hover:bg-paper"
-                              aria-label="Increase quantity"
-                            >
-                              <Plus className="size-3.5" />
-                            </button>
-                          </div>
-                          <p className="font-mono text-sm font-semibold">
-                            {item.unitPrice !== null ? formatPrice(item.unitPrice * item.quantity) : "Price TBD"}
-                          </p>
-                        </div>
+                <div className="flex-1 overflow-y-auto px-5 py-4">
+                  {/* Next-tier offer nudge */}
+                  {topHint && (
+                    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-peel-soft p-3.5">
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wide text-peel">
+                          <Sparkles className="size-3.5 shrink-0" />
+                          Unlock {topHint.promotionName}
+                        </p>
+                        <p className="mt-1 text-xs leading-snug text-ink">
+                          Add <strong>{topHint.neededMorePaid}</strong> more {topHint.productName} for{" "}
+                          <strong>+{topHint.extraFreeGained} extra free</strong>!
+                        </p>
                       </div>
-                    </li>
-                  ))}
-                </ul>
+                      <button
+                        type="button"
+                        onClick={() => addQuantityByProduct(topHint.productId, topHint.neededMorePaid)}
+                        className="shrink-0 rounded-full border-2 border-ink bg-card px-3 py-1.5 font-display text-xs font-bold transition-colors hover:bg-ink hover:text-card"
+                      >
+                        +{topHint.neededMorePaid}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Validation error banner */}
+                  {validationError && (
+                    <div className="mb-4 flex items-center gap-2 rounded-xl border border-peel bg-peel-soft px-3.5 py-2.5 text-xs font-medium text-peel">
+                      <AlertCircle className="size-4 shrink-0" />
+                      <span>{validationError}</span>
+                    </div>
+                  )}
+
+                  {/* Purchased items */}
+                  <p className="label mb-2 text-ink-mute">Purchased Items</p>
+                  <ul className="divide-y divide-line rounded-2xl border-2 border-ink bg-card px-4">
+                    {items.map((item) => {
+                      const line = evalByVariant.get(item.variantId);
+                      const unitPrice = line ? line.unitPrice : item.unitPrice;
+                      const payable = line ? line.payableLineTotal : unitPrice !== null ? unitPrice * item.quantity : null;
+
+                      return (
+                        <li key={item.key} className="flex gap-3.5 py-4">
+                          <Link
+                            href={`/product/${item.productSlug}`}
+                            onClick={closeDrawer}
+                            className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border-2 border-ink bg-paper-deep"
+                          >
+                            {item.imageUrl && (
+                              <Image src={item.imageUrl} alt={item.productName} fill sizes="80px" className="object-cover" />
+                            )}
+                          </Link>
+                          <div className="flex min-w-0 flex-1 flex-col justify-between">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <Link
+                                  href={`/product/${item.productSlug}`}
+                                  onClick={closeDrawer}
+                                  className="line-clamp-1 font-display text-sm font-extrabold hover:text-peel"
+                                >
+                                  {item.productName}
+                                </Link>
+                                <p className="mt-0.5 text-xs text-ink-soft">{item.variantName}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeItem(item.key)}
+                                className="p-1 text-ink-mute transition-colors hover:text-peel"
+                                aria-label={`Remove ${item.productName}`}
+                              >
+                                <Trash2 className="size-4" />
+                              </button>
+                            </div>
+
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                              <div className="inline-flex items-center rounded-full border-2 border-ink bg-paper">
+                                <button
+                                  type="button"
+                                  onClick={() => updateQty(item.key, item.quantity - 1)}
+                                  className="grid size-7 place-items-center rounded-l-full hover:bg-card"
+                                  aria-label="Decrease quantity"
+                                >
+                                  <Minus className="size-3.5" />
+                                </button>
+                                <span className="min-w-8 text-center font-mono text-xs font-bold">{item.quantity}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateQty(item.key, item.quantity + 1)}
+                                  className="grid size-7 place-items-center rounded-r-full hover:bg-card"
+                                  aria-label="Increase quantity"
+                                >
+                                  <Plus className="size-3.5" />
+                                </button>
+                              </div>
+                              <p className="font-mono text-sm font-bold">
+                                {payable !== null ? formatPrice(payable) : <span className="text-xs text-ink-mute">Price TBD</span>}
+                              </p>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {/* Clearly shown FREE bonus items */}
+                  {freeItems.length > 0 && (
+                    <div className="mt-5">
+                      <p className="label mb-2 flex items-center gap-1.5 text-peel">
+                        <Gift className="size-3.5" />
+                        Unlocked Free Items ({freeCount})
+                      </p>
+                      <ul className="space-y-2.5">
+                        {freeItems.map((free) => (
+                          <li
+                            key={free.key}
+                            className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-ink p-3 text-card shadow-sticker-sm"
+                          >
+                            <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg border border-card/25 bg-card/10">
+                              {free.imageUrl && (
+                                <Image src={free.imageUrl} alt={free.productName} fill sizes="48px" className="object-cover" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-full bg-peel px-2 py-0.5 font-display text-[0.62rem] font-black uppercase tracking-wider text-card">
+                                  FREE ×{free.quantity}
+                                </span>
+                                <p className="truncate font-display text-xs font-bold">{free.productName}</p>
+                              </div>
+                              <p className="mt-1 truncate text-[0.72rem] text-card/70">
+                                {free.variantName} · {free.summaryLabel}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <span className="font-mono text-xs font-bold text-peel">FREE</span>
+                              {free.totalValue !== null && (
+                                <p className="font-mono text-[0.65rem] text-card/55 line-through">
+                                  {formatPrice(free.totalValue)}
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
 
                 <footer className="border-t-2 border-ink bg-card p-5">
-                  <div className="mb-3 flex items-baseline justify-between">
-                    <span className="label text-ink-soft">Estimated subtotal</span>
-                    <span className="font-mono text-lg font-bold">
-                      {hasUnpriced && subtotal === 0 ? "Set by admin" : formatPrice(subtotal)}
-                    </span>
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex items-center justify-between text-ink-soft">
+                      <span>
+                        Items ({evaluation ? evaluation.totals.totalItemCount : totalCount})
+                      </span>
+                      <span className="font-mono font-medium">
+                        {evaluation && !evaluation.hasUnpricedItems
+                          ? formatPrice(evaluation.totals.grossSubtotal)
+                          : "Price TBD"}
+                      </span>
+                    </div>
+
+                    {evaluation && evaluation.totals.freeItemCount > 0 && (
+                      <div className="flex items-center justify-between font-medium text-peel">
+                        <span>Offer savings ({evaluation.totals.freeItemCount} free)</span>
+                        <span className="font-mono font-bold">
+                          {evaluation.hasUnpricedItems
+                            ? `${evaluation.totals.freeItemCount} free`
+                            : `-${formatPrice(evaluation.totals.discountTotal)}`}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex items-baseline justify-between border-t border-line pt-2.5">
+                      <span className="font-display text-sm font-extrabold uppercase">Total</span>
+                      <span className="flex items-center gap-2 font-mono text-lg font-bold">
+                        {isValidating && <Loader2 className="size-4 animate-spin text-peel" />}
+                        {evaluation && !evaluation.hasUnpricedItems
+                          ? formatPrice(evaluation.totals.finalTotal)
+                          : "Set in Admin"}
+                      </span>
+                    </div>
                   </div>
-                  <p className="mb-4 text-xs leading-relaxed text-ink-soft">
-                    Free offer items (Buy 1 Get 1 / Buy 10 Get 20 / Buy 20 Get 45) are verified per product type at checkout.
-                  </p>
-                  <Link href="/shop" onClick={closeDrawer} className={buttonClass("ink", "md", "w-full")}>
-                    Continue shopping
-                  </Link>
+
+                  <div className="mt-4 grid gap-2">
+                    <Link href="/cart" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
+                      View Full Bag &amp; Offers
+                      <ArrowRight className="size-4" strokeWidth={2.5} />
+                    </Link>
+                  </div>
                 </footer>
               </>
             )}
