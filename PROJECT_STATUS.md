@@ -1,43 +1,37 @@
-# Paper Riot — Project Status
+# STICKSTORE — Project Status
 
-**Current phase:** Phase 1 complete — awaiting design direction approval before Phase 2.
+**Official Store Name:** STICKSTORE
+**Current phase:** Phase 2 (Storefront) complete — ready for Phase 3 (Shopping System & Promotion Engine).
 **Project root:** `/home/antigravity/paper-riot`
+
+## Official Brand Identity (Integrated)
+
+- **Logo Package (`public/brand/`):**
+  - Desktop Header: Horizontal logo (`01_horizontal/stickstore_horizontal_light_transparent.png`)
+  - Mobile Header & Compact Seals: Standalone brand icon (`03_icons/stickstore_icon_color_transparent.png`)
+  - Vertical Layouts (Footer, Newsletter, About CTA, 404): Stacked logo (`02_stacked/stickstore_stacked_{light,dark}_transparent.png`)
+  - Editorial Signatures (Mobile Menu, Footer Bottom Strip, About Intro): Official wordmark (`04_wordmark/stickstore_wordmark_{black,white}_transparent.png`)
+  - Favicons: `src/app/favicon.ico` + 16px–512px PNGs wired in `src/app/layout.tsx`
+- **Official Colors (`src/app/globals.css`):** Jet Black `#111111`, Peel Red-Orange `#E63E26`, Warm Off-White `#F6F5F0`, Crisp White `#FFFFFF`.
+- **Official Typography (`src/app/layout.tsx`):** `Montserrat` (headings) + `Inter` (body) + `JetBrains Mono` (prices/counts).
 
 ## Completed — Phase 1 (Project Foundation)
 
-- **Stack initialized:** Next.js 16.5.1 (App Router, Turbopack, Cache Components), React 19.3, TypeScript, Tailwind CSS v4.3, Framer Motion 15, Supabase (`@supabase/supabase-js`, `@supabase/ssr`), React Hook Form, Zod, Lucide React.
-- **Brand & Design System (`src/app/globals.css`, `src/app/layout.tsx`):**
-  - Identity: **Paper Riot** — tactile risograph/print-shop aesthetic on warm paper (`#f5f0e6`) with ink (`#17150f`), masking-tape/grain details, hard sticker offsets, and restrained print-ink accents (tomato `#ff4a1c`, sun `#ffc83a`, cobalt `#2a4bd7`).
-  - Typography: `Bricolage Grotesque` (display), `Instrument Sans` (body), `JetBrains Mono` (labels/prices).
-  - Product & hero photography generated in `public/images/` (11 assets).
-- **Supabase & Database (`supabase/migrations/20261214000000_init.sql`, `supabase/seed.sql`):**
-  - Tables: `admins`, `categories`, `products`, `product_variants`, `inventory`, `product_images`, `promotions`, `promotion_products`, `store_settings`, `customers`, `orders`, `order_items`.
-  - Strict RLS policies (public read of active catalogue only; admin-only writes; orders/customers private).
-  - Atomic `place_order(p_order, p_items)` RPC (service-role only) for stock locking/decrement + customer upsert + order creation.
-  - Public `product-images` storage bucket with admin-only write policies.
-  - Validated migration, seed, stock decrement, out-of-stock rejection, and `anon` RLS against PostgreSQL 17.
-  - Single-source seed catalogue (`src/lib/catalog/seed-data.ts` -> `npm run db:seed-sql`) with all required categories, products, variants, and offers; all prices intentionally `NULL` until configured in Admin.
-  - Clients & gate: `src/lib/supabase/{env,client,server,admin}.ts` + `src/proxy.ts` protecting `/admin/*`.
-- **Application Shell & Design Preview:**
-  - `src/components/layout/{header,footer,logo,cart-drawer}.tsx`
-  - `src/components/home/{hero,category-grid,product-rail,offers-section,offer-tickets}.tsx`
-  - `src/components/product/product-card.tsx`
-  - `src/components/ui/{button,marquee,motion-provider,reveal,stickers}.tsx`
-  - `src/app/(store)/{layout,page,loading,error}.tsx`, `src/app/not-found.tsx`
-- **Verification:** `npm run lint` and `npm run build` pass with zero errors.
+- Next.js 16.5.1 (App Router, Turbopack, Cache Components), React 19.3, TypeScript, Tailwind CSS v4.3, Framer Motion 15, Supabase (`@supabase/supabase-js`, `@supabase/ssr`), React Hook Form, Zod, Lucide React.
+- Full PostgreSQL schema + RLS + atomic `place_order` RPC + `product-images` storage bucket (`supabase/migrations/20261214000000_init.sql`, order prefix `SS-`) and single-source seed (`src/lib/catalog/seed-data.ts` -> `supabase/seed.sql`, all prices intentionally `NULL`).
+- Supabase clients (`src/lib/supabase/{env,client,server,admin}.ts`), Next 16 `/admin/*` proxy (`src/proxy.ts`), cached data layer (`src/lib/catalog/queries.ts`).
 
-## Supabase Setup (when ready to connect)
+## Completed — Phase 2 (Storefront)
 
-1. Create a Supabase project and copy URL, Anon Key, and Service Role Key into `.env.local` (see `.env.example`).
-2. Run `supabase/migrations/20261214000000_init.sql` in the SQL Editor, then run `supabase/seed.sql`.
-3. Create an auth user in Supabase Auth and grant admin access:
-   `insert into public.admins (user_id) values ('<your-auth-user-uuid>');`
+- **Homepage (`/`):** All 10 sections — Animated Hero with layered collage & STICKSTORE icon seal, crossed offer marquee, Featured Products, Shop by Category, Special Offers (Buy 1 Get 1 / Buy 10 Get 20 / Buy 20 Get 45), Best Sellers, Mix Packs (21 / 50 / 100), Customer Reviews, Social Gallery, Newsletter (Zod-validated), and Footer.
+- **Shop (`/shop`):** Live search, category filter pills, Offer-Eligible toggle, and sorting (`Featured`, `Best Sellers`, `Name A–Z`, `Price Low–High`, `Price High–Low`).
+- **Category pages (`/category/[slug]`):** All 6 categories statically generated with breadcrumbs, SEO metadata, category switcher, search, and sort.
+- **Product Detail pages (`/product/[slug]`):** All 12 products statically generated with image gallery, variant option pickers (e.g., Chain + Finish for Keychains, Pack size for Stickers), quantity selector + quick offer tier shortcuts, stock badge, applicable offers breakdown, working Add to Bag (persisted via `CartProvider`), and Related Products.
+- **About (`/about`) & Contact (`/contact`):** Brand story, COD/custom-order workflow, and React Hook Form + Zod validated contact form.
+- **Verification:** `npm run lint` (0 errors), `npm run build` (all 27 routes built cleanly), live browser inspection across desktop & mobile viewports.
 
-## Next Up — Phase 2 (Storefront)
+## Next Up — Phase 3 (Shopping System & Promotion Engine)
 
-Waiting for user approval of the Phase 1 design direction, then:
-1. Full Homepage (add Best Sellers, Mix Packs showcase, Customer Reviews, Social Gallery, Newsletter).
-2. `/shop` page with search, category filter, and sorting.
-3. `/category/[slug]` pages.
-4. `/product/[slug]` detail pages (gallery, variant option pickers, quantity selector, stock badge, applicable offers breakdown, related products).
-5. `/about` and `/contact` pages.
+1. Centralized, reusable Promotion Engine (`src/lib/promotions/engine.ts`) implementing strict per-product-type rules (Buy 1 Get 1, Buy 10 Get 20, Buy 20 Get 45; zero cross-type mixing; exclusions for Coloring Books, Mix Packs, Sticker Packs) with comprehensive unit tests.
+2. Dedicated `/cart` page + upgraded `CartDrawer` clearly displaying purchased vs. free items, subtotal, discount savings, and final total.
+3. Server-side pricing & promotion validation endpoint (`POST /api/cart/validate`) that recalculates all totals exclusively from authoritative catalogue data.

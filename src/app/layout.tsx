@@ -1,37 +1,65 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Montserrat } from "next/font/google";
 import { MotionProvider } from "@/components/ui/motion-provider";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
-const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-jetbrains", display: "swap" });
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  weight: ["600", "700", "800", "900"],
+  variable: "--font-montserrat",
+  display: "swap",
+});
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-jetbrains",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
-  title: { default: `${siteConfig.name} — Custom posters, keychains & stickers`, template: `%s · ${siteConfig.name}` },
+  title: {
+    default: `${siteConfig.name} — Custom Posters, Keychains & Sticker Packs`,
+    template: `%s · ${siteConfig.name}`,
+  },
   description: siteConfig.description,
   applicationName: siteConfig.name,
+  icons: {
+    icon: [
+      { url: "/brand/05_favicons/favicon.ico" },
+      { url: "/brand/05_favicons/favicon_16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/brand/05_favicons/favicon_32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/05_favicons/favicon_64x64.png", sizes: "64x64", type: "image/png" },
+      { url: "/brand/05_favicons/favicon_192x192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/brand/05_favicons/favicon_192x192.png", sizes: "192x192", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     siteName: siteConfig.name,
-    title: `${siteConfig.name} — Custom posters, keychains & stickers`,
+    title: `${siteConfig.name} — Custom Posters, Keychains & Sticker Packs`,
     description: siteConfig.description,
-    images: [{ url: "/images/hero-wall-collage.jpg", width: 1152, height: 864, alt: "A wall covered in Paper Riot posters and stickers" }],
+    images: [{ url: "/images/hero-wall-collage.jpg", width: 1152, height: 864, alt: "STICKSTORE posters, keychains, and stickers" }],
   },
   twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f0e6",
+  themeColor: "#f6f5f0",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable} antialiased`}>
+    <html lang="en" className={`${montserrat.variable} ${inter.variable} ${mono.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col">
         <MotionProvider>{children}</MotionProvider>
       </body>

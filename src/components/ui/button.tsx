@@ -6,22 +6,25 @@ type Variant = "primary" | "ink" | "outline" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "group/btn relative inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold tracking-tight " +
-  "transition-[transform,box-shadow,background-color,color] duration-200 ease-[var(--ease-out-quint)] " +
-  "disabled:pointer-events-none disabled:opacity-50 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none";
+  "group/btn relative inline-flex select-none items-center justify-center gap-2 rounded-full font-display font-bold tracking-tight " +
+  "transition-[transform,box-shadow,background-color,color,border-color] duration-200 ease-[var(--ease-out-quint)] " +
+  "disabled:pointer-events-none disabled:opacity-45 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-tomato text-ink border-2 border-ink shadow-sticker hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_0_var(--color-ink)]",
-  ink: "bg-ink text-paper border-2 border-ink shadow-[4px_4px_0_0_var(--color-tomato)] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_0_var(--color-tomato)]",
-  outline: "bg-card text-ink border-2 border-ink hover:bg-sun",
-  ghost: "text-ink hover:bg-ink/5",
+    "bg-peel text-card border-2 border-ink shadow-sticker hover:bg-peel-deep hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_0_var(--color-ink)]",
+  ink:
+    "bg-ink text-card border-2 border-ink shadow-peel hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_0_var(--color-peel)]",
+  outline:
+    "bg-card text-ink border-2 border-ink hover:bg-ink hover:text-card",
+  ghost:
+    "text-ink hover:bg-ink/5",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-sm",
-  md: "h-12 px-6 text-[0.95rem]",
-  lg: "h-14 px-8 text-base",
+  sm: "h-9 px-4 text-xs tracking-wide",
+  md: "h-12 px-6 text-sm",
+  lg: "h-14 px-8 text-[0.95rem]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {

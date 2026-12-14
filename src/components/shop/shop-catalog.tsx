@@ -1,0 +1,254 @@
+"use client";
+
+import { Search, SlidersHorizontal, Tag, X } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { offerLabelFor } from "@/components/home/product-rail";
+import { ProductCard } from "@/components/product/product-card";
+import { Button } from "@/components/ui/button";
+import { cn, fromPrice } from "@/lib/utils";
+import type { Category, Product, Promotion } from "@/types/catalog";
+
+type SortKey = "featured" | "bestsellers" | "name-asc" | "price-asc" | "price-desc";
+
+export function ShopCatalog({
+  products,
+  categories,
+  promotions,
+  lockedCategorySlug,
+}: {
+  products: Product[];
+  categories: Category[];
+  promotions: Promotion[];
+  /** When rendered on /category/[slug], lock category filtering and show navigation links instead. */
+  lockedCategorySlug?: string;
+}) {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
+  const initialCategory = lockedCategorySlug ?? searchParams.get("category") ?? "all";
+  const initialSort = (searchParams.get("sort") as SortKey) || "featured";
+  const shouldFocus = searchParams.get("focus") === "search";
+
+  const [query, setQuery] = useState(initialQuery);
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [offersOnly, setOffersOnly] = useState(searchParams.get("offers") === "1");
+  const [sort, setSort] = useState<SortKey>(initialSort);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (shouldFocus) searchInputRef.current?.focus();
+  }, [shouldFocus]);
+
+  const promoProductIds = useMemo(() => new Set(promotions.flatMap((p) => p.productIds)), [promotions]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = products.filter((p) => {
+      if (lockedCategorySlug) {
+        if (p.categorySlug !== lockedCategorySlug) return false;
+      } else if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) {
+        return false;
+      }
+      if (offersOnly && !promoProductIds.has(p.id)) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.categoryName.toLowerCase().includes(q) ||
+        (p.tagline?.toLowerCase().includes(q) ?? false) ||
+        (p.description?.toLowerCase().includes(q) ?? false)
+      );
+    });
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sort === "bestsellers") return Number(b.isBestseller) - Number(a.isBestseller);
+      if (sort === "name-asc") return a.name.localeCompare(b.name);
+      if (sort === "price-asc" || sort === "price-desc") {
+        const pa = fromPrice(a.basePrice, a.variants);
+        const pb = fromPrice(b.basePrice, b.variants);
+        if (pa === null && pb === null) return 0;
+        if (pa === null) return 1;
+        if (pb === null) return -1;
+        return sort === "price-asc" ? pa - pb : pb - pa;
+      }
+      return Number(b.isFeatured) - Number(a.isFeatured);
+    });
+    return sorted;
+  }, [products, lockedCategorySlug, selectedCategory, offersOnly, query, sort, promoProductIds]);
+
+  const hasActiveFilters = Boolean(query.trim() || (!lockedCategorySlug && selectedCategory !== "all") || offersOnly);
+
+  const resetFilters = () => {
+    setQuery("");
+    if (!lockedCategorySlug) setSelectedCategory("all");
+    setOffersOnly(false);
+    setSort("featured");
+  };
+
+  return (
+    <div>
+      {/* Controls bar */}
+      <div className="rounded-2xl border-2 border-ink bg-card p-4 shadow-sticker-sm sm:p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Search input */}
+          <div className="relative flex-1 lg:max-w-md">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-mute" />
+            <label htmlFor="catalog-search" className="sr-only">
+              Search products
+            </label>
+            <input
+              ref={searchInputRef}
+              id="catalog-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search posters, wanted, keychains, stickers..."
+              className="h-11 w-full rounded-full border-2 border-ink bg-paper pl-11 pr-10 text-sm text-ink placeholder:text-ink-mute focus:bg-card focus:outline-none focus:ring-2 focus:ring-peel"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-mute hover:bg-ink/10 hover:text-ink"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Offer toggle + Sort */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setOffersOnly((v) => !v)}
+              aria-pressed={offersOnly}
+              className={cn(
+                "inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink px-4 font-display text-xs font-bold uppercase tracking-wider transition-colors",
+                offersOnly ? "bg-peel text-card" : "bg-paper text-ink hover:bg-ink hover:text-card",
+              )}
+            >
+              <Tag className="size-3.5" />
+              Offer Eligible
+            </button>
+
+            <div className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-paper px-3.5">
+              <SlidersHorizontal className="size-3.5 text-ink-soft" />
+              <label htmlFor="catalog-sort" className="sr-only">
+                Sort products
+              </label>
+              <select
+                id="catalog-sort"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+                className="bg-transparent pr-1 font-display text-xs font-bold text-ink focus:outline-none"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="bestsellers">Sort: Best Sellers</option>
+                <option value="name-asc">Sort: Name A–Z</option>
+                <option value="price-asc">Sort: Price Low–High</option>
+                <option value="price-desc">Sort: Price High–Low</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Category pills */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          {lockedCategorySlug ? (
+            <>
+              <Link
+                href="/shop"
+                className="rounded-full border-2 border-ink bg-paper px-3.5 py-1.5 font-display text-xs font-bold transition-colors hover:bg-ink hover:text-card"
+              >
+                All Products
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`/category/${cat.slug}`}
+                  className={cn(
+                    "rounded-full border-2 border-ink px-3.5 py-1.5 font-display text-xs font-bold transition-colors",
+                    cat.slug === lockedCategorySlug
+                      ? "bg-ink text-card"
+                      : "bg-paper text-ink hover:bg-ink hover:text-card",
+                  )}
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("all")}
+                className={cn(
+                  "rounded-full border-2 border-ink px-3.5 py-1.5 font-display text-xs font-bold transition-colors",
+                  selectedCategory === "all"
+                    ? "bg-ink text-card"
+                    : "bg-paper text-ink hover:bg-ink hover:text-card",
+                )}
+              >
+                All ({products.length})
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.slug)}
+                  className={cn(
+                    "rounded-full border-2 border-ink px-3.5 py-1.5 font-display text-xs font-bold transition-colors",
+                    selectedCategory === cat.slug
+                      ? "bg-ink text-card"
+                      : "bg-paper text-ink hover:bg-ink hover:text-card",
+                  )}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Results count */}
+      <div className="mt-8 flex items-center justify-between gap-4">
+        <p className="label text-ink-soft">
+          Showing {filtered.length} {filtered.length === 1 ? "product" : "products"}
+        </p>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="font-display text-xs font-bold text-peel underline underline-offset-4"
+          >
+            Reset filters
+          </button>
+        )}
+      </div>
+
+      {/* Product grid */}
+      {filtered.length > 0 ? (
+        <ul className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
+          {filtered.map((product, i) => (
+            <li key={product.id}>
+              <ProductCard product={product} index={i} offerLabel={offerLabelFor(product.id, promotions)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-10 rounded-3xl border-2 border-ink bg-card px-6 py-16 text-center shadow-sticker-sm">
+          <p className="font-display text-2xl font-black">No matching products found.</p>
+          <p className="mt-2 text-sm text-ink-soft">
+            Try clearing your search or switching categories to explore the full STICKSTORE catalogue.
+          </p>
+          <Button onClick={resetFilters} className="mt-6" variant="ink">
+            Reset all filters
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,44 +1,55 @@
 @import "tailwindcss";
 
-/* ───────────────────────── Paper Riot design tokens ───────────────────────── */
+/* ───────────────────────── STICKSTORE official design tokens ─────────────────────────
+ * Official brand palette (from stickstore-logo-kit/README.txt):
+ *   Jet Black (Primary):       #111111
+ *   Peel Red-Orange (Accent):  #E63E26
+ *   Warm Off-White (Bg):       #F6F5F0
+ *   Crisp White (Secondary):   #FFFFFF
+ * Typography: Montserrat (Headings) + Inter (Body)
+ */
 @theme {
   /* Surfaces */
-  --color-paper: #f5f0e6;
-  --color-paper-deep: #ebe2d0;
-  --color-card: #fffcf5;
-  --color-line: #d8cdb8;
+  --color-paper: #f6f5f0;
+  --color-paper-deep: #ebe8df;
+  --color-card: #ffffff;
+  --color-line: #dcd8cd;
 
   /* Ink */
-  --color-ink: #17150f;
-  --color-ink-soft: #5c564a;
-  --color-ink-mute: #8a8274;
+  --color-ink: #111111;
+  --color-ink-soft: #4e4d49;
+  --color-ink-mute: #7a7872;
 
-  /* Print-ink accents (used sparingly, never as gradients) */
-  --color-tomato: #ff4a1c;
-  --color-tomato-deep: #d93a10;
-  --color-sun: #ffc83a;
-  --color-cobalt: #2a4bd7;
-  --color-cobalt-deep: #1e38a8;
-  --color-leaf: #2f8f5b;
+  /* Brand Accent — Peel Red-Orange + functional tones */
+  --color-peel: #e63e26;
+  --color-peel-deep: #c9321c;
+  --color-peel-soft: #fdece9;
+  /* Legacy aliases mapped to official palette so shared utilities stay consistent */
+  --color-tomato: #e63e26;
+  --color-tomato-deep: #c9321c;
+  --color-sun: #f5c842;
+  --color-cobalt: #111111;
+  --color-leaf: #1f7a4c;
 
-  /* Type */
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  /* Typography */
+  --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
-  /* Depth: hard "sticker" offsets instead of blurry glows */
+  /* Hard tactile sticker offsets + subtle elevation */
   --shadow-sticker-sm: 2px 2px 0 0 var(--color-ink);
   --shadow-sticker: 4px 4px 0 0 var(--color-ink);
-  --shadow-sticker-lg: 8px 8px 0 0 var(--color-ink);
-  --shadow-paper: 0 1px 1px rgb(23 21 15 / 0.04), 0 8px 24px -12px rgb(23 21 15 / 0.25);
-  --shadow-lift: 0 2px 2px rgb(23 21 15 / 0.05), 0 22px 40px -18px rgb(23 21 15 / 0.35);
+  --shadow-sticker-lg: 7px 7px 0 0 var(--color-ink);
+  --shadow-peel: 4px 4px 0 0 var(--color-peel);
+  --shadow-paper: 0 1px 2px rgb(17 17 17 / 0.05), 0 10px 26px -14px rgb(17 17 17 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(17 17 17 / 0.06), 0 24px 44px -20px rgb(17 17 17 / 0.32);
 
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-marquee: marquee 38s linear infinite;
+  --animate-marquee: marquee 36s linear infinite;
   --animate-float: float 6s ease-in-out infinite;
-  --animate-spin-slow: spin 18s linear infinite;
+  --animate-spin-slow: spin 20s linear infinite;
 
   @keyframes marquee {
     from { transform: translate3d(0, 0, 0); }
@@ -46,7 +57,7 @@
   }
   @keyframes float {
     0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--r, 0deg)); }
-    50% { transform: translate3d(0, -10px, 0) rotate(calc(var(--r, 0deg) + 4deg)); }
+    50% { transform: translate3d(0, -10px, 0) rotate(calc(var(--r, 0deg) + 3deg)); }
   }
 }
 
@@ -58,25 +69,25 @@
   }
   body {
     background-color: var(--color-paper);
-    /* Fine paper grain — a tiny tiled SVG, rendered once. */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.08 0 0 0 0 0.06 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* Subtle tactile matte paper grain */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.07 0 0 0 0 0.07 0 0 0 0 0.07 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     color: var(--color-ink);
     font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.035em;
-    line-height: 0.95;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
     text-wrap: balance;
   }
   p { text-wrap: pretty; }
   ::selection {
-    background: var(--color-sun);
-    color: var(--color-ink);
+    background: var(--color-peel);
+    color: var(--color-card);
   }
   :focus-visible {
-    outline: 2px solid var(--color-cobalt);
+    outline: 2px solid var(--color-peel);
     outline-offset: 3px;
     border-radius: 6px;
   }
@@ -90,26 +101,46 @@
   padding-inline: clamp(1rem, 4vw, 2.5rem);
 }
 
-/* Small uppercase label set in mono — used for eyebrows, tags, prices */
 @utility label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-/* Masking-tape strip, positioned by the parent */
+/* Signature STICKSTORE peeled-corner accent on cards */
+@utility peel-corner {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: linear-gradient(135deg, var(--color-card) 0 46%, var(--color-peel) 48% 100%);
+    border-top-left-radius: 0.55rem;
+    box-shadow: -2px -2px 0 0 rgb(17 17 17 / 0.12);
+    transition: width 260ms var(--ease-out-quint), height 260ms var(--ease-out-quint);
+    pointer-events: none;
+  }
+  &:hover::after {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+}
+
 @utility tape {
   position: absolute;
-  height: 1.4rem;
+  height: 1.35rem;
   width: 4.5rem;
-  background: rgb(240 226 190 / 0.85);
-  box-shadow: 0 1px 2px rgb(23 21 15 / 0.12);
+  background: rgb(235 227 207 / 0.9);
+  box-shadow: 0 1px 2px rgb(17 17 17 / 0.12);
   mask-image: linear-gradient(90deg, transparent 0 3px, #000 3px calc(100% - 3px), transparent calc(100% - 3px));
 }
 
-/* Perforated ticket edge */
 @utility ticket-edge {
   mask-image: radial-gradient(circle at 0 50%, transparent 10px, #000 10.5px),
     radial-gradient(circle at 100% 50%, transparent 10px, #000 10.5px);

@@ -1,15 +1,15 @@
 "use client";
 
 import { m, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
+import { BrandMark } from "@/components/layout/logo";
 import { ButtonLink } from "@/components/ui/button";
-import { BoltSticker, Starburst, SunSticker } from "@/components/ui/stickers";
+import { SparkSticker, Starburst } from "@/components/ui/stickers";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-/** Pointer-driven parallax layer. Depth scales how far it drifts. */
 function Layer({
   x,
   y,
@@ -32,7 +32,7 @@ function Layer({
   return (
     <m.div className={`absolute ${className}`} style={{ x: tx, y: ty }}>
       <m.div
-        initial={{ opacity: 0, y: 60, rotate: rotate - 12, scale: 0.9 }}
+        initial={{ opacity: 0, y: 56, rotate: rotate - 10, scale: 0.92 }}
         animate={{ opacity: 1, y: 0, rotate, scale: 1 }}
         transition={{ type: "spring", stiffness: 120, damping: 16, delay }}
         className="h-full w-full"
@@ -45,7 +45,7 @@ function Layer({
 
 function Print({ src, alt, sizes, priority }: { src: string; alt: string; sizes: string; priority?: boolean }) {
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl border-2 border-ink bg-card shadow-lift">
+    <div className="relative h-full w-full overflow-hidden rounded-2xl border-2 border-ink bg-card shadow-lift">
       <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" />
     </div>
   );
@@ -71,105 +71,135 @@ export function Hero() {
 
   return (
     <section className="relative overflow-hidden" onPointerMove={onMove} onPointerLeave={onLeave}>
-      <div className="container-x grid items-center gap-10 pb-16 pt-8 md:pt-12 lg:grid-cols-12 lg:gap-6 lg:pb-24">
-        {/* Copy */}
+      <div className="container-x grid items-center gap-12 pb-16 pt-6 md:pt-12 lg:grid-cols-12 lg:gap-6 lg:pb-24">
+        {/* Left: Editorial headline & actions */}
         <div className="relative z-10 lg:col-span-6">
           <m.p
-            className="label mb-6 inline-flex items-center gap-2 text-ink-soft"
+            className="label mb-5 inline-flex items-center gap-2.5 text-ink-soft"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease }}
           >
-            <span className="inline-block size-2 rotate-45 bg-tomato" /> Posters · Keychains · Stickers
+            <span className="inline-block size-2.5 rounded-[3px] bg-peel" />
+            Custom Posters · Keychains · Stickers
           </m.p>
 
-          <h1 className="text-[clamp(3.1rem,8.6vw,7.4rem)] font-extrabold leading-[0.88] tracking-[-0.055em]">
-            {["Your walls", "called. They’re"].map((line, i) => (
+          <h1 className="text-[clamp(2.9rem,7.2vw,6.2rem)] font-black leading-[0.92] tracking-[-0.045em]">
+            {["Peel it.", "Stick it.", "Make it"].map((line, i) => (
               <m.span
                 key={line}
                 className="block"
-                initial={{ opacity: 0, y: "0.4em" }}
+                initial={{ opacity: 0, y: "0.35em" }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.08 + i * 0.08, ease }}
+                transition={{ duration: 0.65, delay: 0.06 + i * 0.08, ease }}
               >
                 {line}
               </m.span>
             ))}
             <m.span
               className="relative inline-block"
-              initial={{ opacity: 0, y: "0.4em" }}
+              initial={{ opacity: 0, y: "0.35em" }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.24, ease }}
+              transition={{ duration: 0.65, delay: 0.3, ease }}
             >
-              <span className="relative z-10">bored.</span>
-              {/* Marker swash drawn in after the word lands */}
-              <svg className="absolute -bottom-[0.06em] left-[-0.04em] z-0 h-[0.42em] w-[104%]" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden>
+              <span className="relative z-10 text-peel">yours.</span>
+              <svg
+                className="absolute -bottom-[0.06em] left-[-0.02em] z-0 h-[0.22em] w-[104%]"
+                viewBox="0 0 300 26"
+                preserveAspectRatio="none"
+                aria-hidden
+              >
                 <m.path
-                  d="M4 26 C 60 10, 140 8, 296 18 L 294 34 C 180 26, 90 28, 6 38 Z"
-                  fill="var(--color-sun)"
+                  d="M4 18 C 80 6, 190 6, 296 14"
+                  fill="none"
+                  stroke="var(--color-ink)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
                   initial={{ pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{ duration: 0.6, delay: 0.75, ease }}
+                  transition={{ duration: 0.55, delay: 0.72, ease }}
                 />
               </svg>
             </m.span>
           </h1>
 
           <m.p
-            className="mt-7 max-w-[30rem] text-lg leading-relaxed text-ink-soft md:text-xl"
+            className="mt-6 max-w-[31rem] text-base leading-relaxed text-ink-soft md:text-lg"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4, ease }}
+            transition={{ duration: 0.6, delay: 0.38, ease }}
           >
-            Custom posters from your photos, keychains, sticker packs and more. Pick a size, send us your idea, pay when it arrives.
+            Turn your favorite photos into custom posters, wanted prints, hexagons, and PVC keychains — or grab sticker and wall mix packs ready to go.
           </m.p>
 
           <m.div
-            className="mt-9 flex flex-wrap items-center gap-4"
+            className="mt-8 flex flex-wrap items-center gap-3.5"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5, ease }}
+            transition={{ duration: 0.6, delay: 0.46, ease }}
           >
             <ButtonLink href="/shop" size="lg">
-              Shop everything
-              <ArrowRight className="size-5 transition-transform duration-300 group-hover/btn:translate-x-1" strokeWidth={2.5} />
+              Shop Everything
+              <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" strokeWidth={2.5} />
             </ButtonLink>
             <ButtonLink href="/category/custom-posters" size="lg" variant="outline">
-              Make a custom poster
+              Custom Posters
             </ButtonLink>
           </m.div>
+
+          <m.ul
+            className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5 text-xs font-medium text-ink-soft"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.6 }}
+          >
+            {["Cash on Delivery", "Buy 1 Get 1 Free offers", "Custom & Ready-to-Hang"].map((item) => (
+              <li key={item} className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-peel" strokeWidth={3} />
+                {item}
+              </li>
+            ))}
+          </m.ul>
         </div>
 
-        {/* Stage */}
-        <div ref={stage} className="relative mx-auto aspect-[1/1] w-full max-w-[34rem] lg:col-span-6 lg:max-w-none" aria-hidden>
-          <Layer x={x} y={y} depth={-8} rotate={-9} delay={0.25} className="left-[2%] top-[10%] w-[44%] aspect-[3/4]">
+        {/* Right: Layered tactile collage stage */}
+        <div
+          ref={stage}
+          className="relative mx-auto aspect-square w-full max-w-[34rem] lg:col-span-6 lg:max-w-none"
+          aria-hidden
+        >
+          <Layer x={x} y={y} depth={-8} rotate={-8} delay={0.22} className="left-[2%] top-[9%] aspect-[3/4] w-[44%]">
             <Print src="/images/custom-portrait.jpg" alt="" sizes="(min-width:1024px) 22vw, 44vw" priority />
           </Layer>
-          <Layer x={x} y={y} depth={-14} rotate={7} delay={0.38} className="right-[2%] top-[2%] w-[40%] aspect-[3/4]">
+          <Layer x={x} y={y} depth={-14} rotate={7} delay={0.34} className="right-[2%] top-[2%] aspect-[3/4] w-[40%]">
             <Print src="/images/hexagon-posters.jpg" alt="" sizes="(min-width:1024px) 20vw, 40vw" />
           </Layer>
-          <Layer x={x} y={y} depth={-22} rotate={-2} delay={0.5} className="left-[27%] top-[26%] w-[48%] aspect-[3/4] z-10">
+          <Layer x={x} y={y} depth={-22} rotate={-2} delay={0.44} className="left-[26%] top-[24%] z-10 aspect-[3/4] w-[48%]">
             <Print src="/images/wanted-poster.jpg" alt="" sizes="(min-width:1024px) 24vw, 48vw" priority />
             <span className="tape -top-3 left-1/2 -translate-x-1/2 -rotate-3" />
           </Layer>
-          <Layer x={x} y={y} depth={-30} rotate={10} delay={0.62} className="bottom-[0%] right-[4%] w-[30%] aspect-[3/4] z-20">
+          <Layer x={x} y={y} depth={-30} rotate={9} delay={0.56} className="bottom-[0%] right-[3%] z-20 aspect-[3/4] w-[30%]">
             <Print src="/images/keychain-card.jpg" alt="" sizes="(min-width:1024px) 15vw, 30vw" />
           </Layer>
 
-          {/* Floating stickers */}
-          <Layer x={x} y={y} depth={-40} rotate={-12} delay={0.9} className="left-[-2%] bottom-[8%] z-30 w-[30%]">
+          {/* Offer starburst */}
+          <Layer x={x} y={y} depth={-38} rotate={-11} delay={0.78} className="bottom-[7%] left-[-1%] z-30 w-[29%]">
             <div className="animate-float [--r:0deg]">
               <Starburst top="BUY 1" bottom="GET 1 FREE" />
             </div>
           </Layer>
-          <Layer x={x} y={y} depth={-34} rotate={0} delay={1} className="right-[30%] top-[-2%] z-30 w-[17%]">
-            <div className="animate-float [--r:-6deg] [animation-delay:-2s]">
-              <SunSticker />
+
+          {/* Official STICKSTORE brand icon floating seal */}
+          <Layer x={x} y={y} depth={-32} rotate={8} delay={0.88} className="right-[31%] top-[-2%] z-30 w-[16%]">
+            <div className="animate-float [--r:6deg] [animation-delay:-2s] drop-shadow-[4px_4px_0_rgb(17_17_17/0.22)]">
+              <BrandMark variant="icon" tone="light" alt="" className="h-full w-full" />
             </div>
           </Layer>
-          <Layer x={x} y={y} depth={-26} rotate={14} delay={1.1} className="right-[-1%] top-[44%] z-30 w-[12%]">
-            <div className="animate-float [--r:4deg] [animation-delay:-4s]">
-              <BoltSticker />
+
+          {/* Peel spark accent */}
+          <Layer x={x} y={y} depth={-24} rotate={12} delay={0.96} className="right-[-1%] top-[44%] z-30 w-[11%]">
+            <div className="animate-float [--r:4deg] [animation-delay:-3.5s]">
+              <SparkSticker />
             </div>
           </Layer>
         </div>
