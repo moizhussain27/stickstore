@@ -371,22 +371,11 @@ export function CartPageView() {
             </div>
           )}
 
-          {/* Checkout status (Phase 4 adds the /checkout COD form) */}
+          {/* Checkout CTA */}
           <div className="mt-6">
-            {evaluation?.canCheckout ? (
-              <div className="rounded-2xl border-2 border-ink bg-paper p-4 text-center">
-                <p className="font-display text-xs font-black uppercase tracking-wide text-leaf">
-                  Bag validated &amp; ready for Cash on Delivery
-                </p>
-                <p className="mt-1 text-xs text-ink-soft">
-                  COD Checkout opens in Phase 4 — your items and unlocked free offers are saved automatically.
-                </p>
-              </div>
-            ) : (
-              <Button type="button" size="lg" disabled className="w-full">
-                Proceed to Cash on Delivery
-              </Button>
-            )}
+            <ButtonLink href="/checkout" size="lg" className="w-full">
+              Proceed to Cash on Delivery
+            </ButtonLink>
           </div>
 
           <div className="mt-5 flex items-start gap-2.5 border-t border-line pt-4 text-xs leading-relaxed text-ink-soft">

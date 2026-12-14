@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+const phoneRegex = /^[+\d][\d\s\-()]{6,22}$/;
+
+export const checkoutCustomerSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Please enter your full name.").max(120),
+    phone: z
+      .string()
+      .trim()
+      .regex(phoneRegex, "Enter a valid phone number (e.g. 0300-1234567)."),
+    differentWhatsapp: z.boolean().default(false),
+    whatsapp: z.string().trim().max(30).optional().default(""),
+    email: z
+      .string()
+      .trim()
+      .email("Enter a valid email address.")
+      .or(z.literal(""))
+      .optional()
+      .default(""),
+    address: z.string().trim().min(8, "Please enter your complete street address.").max(400),
+    city: z.string().trim().min(2, "Please enter your city.").max(80),
+    postalCode: z.string().trim().max(20).optional().default(""),
+    notes: z.string().trim().max(600).optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.differentWhatsapp) {
+      if (!data.whatsapp || !phoneRegex.test(data.whatsapp)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["whatsapp"],
+          message: "Enter a valid WhatsApp number, or uncheck if same as phone.",
+        });
+      }
+    }
+  });
+
+export type CheckoutCustomerInput = z.input<typeof checkoutCustomerSchema>;
+export type CheckoutCustomer = z.output<typeof checkoutCustomerSchema>;
+
+export const createOrderPayloadSchema = z.object({
+  customer: checkoutCustomerSchema,
+  items: z
+    .array(
+      z.object({
+        variantId: z.string().min(1).max(120),
+        quantity: z.number().int().min(1).max(500),
+      }),
+    )
+    .min(1, "Your bag is empty.")
+    .max(100),
+});
+
+export type CreateOrderPayload = z.infer<typeof createOrderPayloadSchema>;

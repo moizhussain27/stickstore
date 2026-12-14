@@ -290,9 +290,12 @@ export function CartDrawer() {
                   </div>
 
                   <div className="mt-4 grid gap-2">
-                    <Link href="/cart" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
-                      View Full Bag &amp; Offers
+                    <Link href="/checkout" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
+                      Checkout (Cash on Delivery)
                       <ArrowRight className="size-4" strokeWidth={2.5} />
+                    </Link>
+                    <Link href="/cart" onClick={closeDrawer} className={buttonClass("outline", "sm", "w-full")}>
+                      View Full Bag &amp; Offers
                     </Link>
                   </div>
                 </footer>

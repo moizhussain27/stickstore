@@ -1,0 +1,129 @@
+import { revalidateTag } from "next/cache";
+import { NextResponse } from "next/server";
+import { validateCartOnServer } from "@/lib/cart/server";
+import { CATALOG_TAG } from "@/lib/catalog/queries";
+import { createOrderPayloadSchema } from "@/lib/checkout/schema";
+import { signOrderToken } from "@/lib/checkout/token";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+/**
+ * POST /api/orders
+ * Creates a Cash on Delivery order exclusively from server-validated catalogue
+ * prices, centralized promotion engine calculations, and atomic `place_order` RPC.
+ */
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const parsed = createOrderPayloadSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: "Please check your delivery details and try again.",
+          fieldErrors: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 },
+      );
+    }
+
+    const { customer, items } = parsed.data;
+
+    // 1. Re-run authoritative server-side pricing & promotion validation
+    const evaluation = await validateCartOnServer(items);
+    if (!evaluation.canCheckout) {
+      return NextResponse.json(
+        {
+          error:
+            evaluation.issues[0]?.message ??
+            "Your bag could not be checked out. Please review the items below.",
+          issues: evaluation.issues,
+          evaluation,
+        },
+        { status: 422 },
+      );
+    }
+
+    // 2. Ensure Supabase + service role are connected before creating a real order
+    if (!isSupabaseConfigured || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return NextResponse.json(
+        {
+          error:
+            "Database is not connected yet. Configure Supabase credentials in .env.local to accept live orders.",
+        },
+        { status: 503 },
+      );
+    }
+
+    // 3. Build authoritative order payload strictly from server evaluation
+    const pOrder = {
+      customer_name: customer.fullName,
+      phone: customer.phone,
+      whatsapp: customer.differentWhatsapp ? customer.whatsapp || null : null,
+      email: customer.email || null,
+      address: customer.address,
+      city: customer.city,
+      postal_code: customer.postalCode || null,
+      notes: customer.notes || null,
+      subtotal: evaluation.totals.grossSubtotal,
+      discount_total: evaluation.totals.discountTotal,
+      shipping_total: evaluation.totals.shippingTotal,
+      total: evaluation.totals.finalTotal,
+    };
+
+    const pItems = evaluation.items.map((line) => ({
+      product_id: line.productId,
+      variant_id: line.variantId,
+      product_name: line.productName,
+      variant_name: line.variantName,
+      promo_group: line.promoGroup,
+      unit_price: line.unitPrice,
+      quantity: line.totalQuantity, // physical units shipped (paid + free)
+      free_quantity: line.freeQuantity,
+      line_total: line.payableLineTotal,
+      customization: line.isCustomizable ? { pending_whatsapp_artwork: true } : null,
+    }));
+
+    const admin = createAdminClient();
+    const { data, error } = await admin.rpc("place_order", {
+      p_order: pOrder,
+      p_items: pItems,
+    });
+
+    if (error) {
+      const msg = error.message ?? "";
+      if (msg.includes("OUT_OF_STOCK")) {
+        revalidateTag(CATALOG_TAG, { expire: 0 });
+        return NextResponse.json(
+          {
+            error:
+              "One of the items in your bag just ran out of stock. Please review your quantities and try again.",
+          },
+          { status: 409 },
+        );
+      }
+      console.error("[POST /api/orders] place_order failed:", error);
+      return NextResponse.json({ error: "Could not place order. Please try again." }, { status: 500 });
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    const orderId = row?.order_id as string | undefined;
+    const orderNumber = row?.order_number as string | undefined;
+    if (!orderId || !orderNumber) {
+      return NextResponse.json({ error: "Order created without confirmation ID." }, { status: 500 });
+    }
+
+    // Invalidate catalogue cache immediately so tracked stock counts stay fresh
+    revalidateTag(CATALOG_TAG, { expire: 0 });
+
+    const token = signOrderToken(orderNumber);
+    const redirectUrl = `/order/${encodeURIComponent(orderNumber)}?t=${encodeURIComponent(token)}`;
+
+    return NextResponse.json(
+      { orderId, orderNumber, token, redirectUrl },
+      { status: 201, headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (err) {
+    console.error("[POST /api/orders]", err);
+    return NextResponse.json({ error: "Unexpected error while placing your order." }, { status: 500 });
+  }
+}

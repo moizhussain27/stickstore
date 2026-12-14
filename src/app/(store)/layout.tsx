@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CartProvider } from "@/components/cart/cart-context";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
@@ -11,7 +12,9 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       >
         Skip to content
       </a>
-      <Header />
+      <Suspense fallback={<div className="h-16 md:h-[4.75rem]" aria-hidden />}>
+        <Header />
+      </Suspense>
       <main id="main" className="flex-1 overflow-x-clip">
         {children}
       </main>
