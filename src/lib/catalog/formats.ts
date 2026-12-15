@@ -1,0 +1,39 @@
+import type { Product } from "@/types/catalog";
+
+export type FormatChip = { label: string; href: string };
+
+const titleCase = (s: string) => s.replace(/\b(?!(?:of|and|or)\b)([a-z])/g, (m) => m.toUpperCase());
+
+/**
+ * Derives the short "formats" a category offers, straight from catalogue data:
+ *  - several products  → their names minus the words they share ("Custom A4 Poster" → "A4")
+ *  - a single product  → its distinct option values ("With chain", "Laminated"), else variant names
+ * so new products added by the admin show up on the homepage without code changes.
+ */
+export function categoryFormats(products: Product[]): FormatChip[] {
+  if (products.length === 0) return [];
+
+  if (products.length > 1) {
+    const words = products.map((p) => p.name.split(/\s+/));
+    let lead = 0;
+    while (words.every((w) => w.length > lead + 1 && w[lead] === words[0][lead])) lead++;
+    let trail = 0;
+    while (
+      words.every((w) => w.length > lead + trail + 1 && w[w.length - 1 - trail] === words[0][words[0].length - 1 - trail])
+    )
+      trail++;
+
+    const labelFor = (w: string[], t: number) => w.slice(lead, w.length - t).join(" ");
+    // Keep a trailing word when stripping it would leave a bare number ("21" → "21 Posters").
+    const useTrail = words.every((w) => !/^\d+$/.test(labelFor(w, trail))) ? trail : 0;
+    return products.map((p, i) => ({ label: labelFor(words[i], useTrail), href: `/product/${p.slug}` }));
+  }
+
+  const [product] = products;
+  const href = `/product/${product.slug}`;
+  // Grouped by option (all Chain values, then all Finish values) to read naturally.
+  const keys = [...new Set(product.variants.flatMap((v) => Object.keys(v.options)))];
+  const optionValues = keys.flatMap((k) => [...new Set(product.variants.map((v) => v.options[k]).filter(Boolean))]);
+  const labels = optionValues.length ? optionValues : product.variants.map((v) => v.name);
+  return labels.map((label) => ({ label: titleCase(label), href }));
+}
