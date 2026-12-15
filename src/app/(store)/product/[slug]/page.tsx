@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductRail } from "@/components/home/product-rail";
 import { ProductDetail } from "@/components/product/product-detail";
+import { RecentOrderToast } from "@/components/product/recent-order-toast";
 import { getActivePromotions, getProductBySlug, getProducts } from "@/lib/catalog/queries";
 
 export async function generateStaticParams() {
@@ -54,6 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </nav>
 
         <ProductDetail product={product} promotions={promotions} />
+        <RecentOrderToast />
       </section>
 
       <ProductRail

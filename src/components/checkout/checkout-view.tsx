@@ -376,6 +376,10 @@ export function CheckoutView() {
             )}
           </Button>
         </div>
+        <p className="mt-4 text-xs leading-relaxed text-ink-mute">
+          We&apos;ll send your order confirmation on WhatsApp. Your first name and city may appear in our &ldquo;recently
+          ordered&rdquo; feed — never your phone number or address.
+        </p>
       </form>
 
       {/* Right: Sticky Server-Validated Order Summary */}
@@ -448,7 +452,9 @@ export function CheckoutView() {
           {/* Totals */}
           <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm">
             <div className="flex justify-between text-ink-soft">
-              <dt>Items delivered ({totalCount} paid + {freeCount} free)</dt>
+              <dt>
+                Items delivered ({evaluation?.totals.paidItemCount ?? totalCount} paid + {freeCount} free)
+              </dt>
               <dd className="font-mono font-semibold text-ink">
                 {evaluation?.totals.totalItemCount ?? totalCount}
               </dd>

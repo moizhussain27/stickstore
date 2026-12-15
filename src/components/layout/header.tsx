@@ -1,19 +1,24 @@
 "use client";
 
 import { AnimatePresence, m } from "framer-motion";
-import { Menu, Search, ShoppingBag, X } from "lucide-react";
+import { ChevronDown, Menu, Search, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { mainNav } from "@/config/site";
+import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 import { CartDrawer } from "./cart-drawer";
 import { BrandMark, Logo } from "./logo";
 
-export function Header() {
+export type ThemeNavItem = { slug: string; name: string; children: { slug: string; name: string }[] };
+
+export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
   const pathname = usePathname();
-  const { totalCount, openDrawer } = useCart();
+  const { totalCount: bagCount, openDrawer } = useCart();
+  // The saved bag only exists in the browser: show its count once this header has hydrated.
+  const totalCount = useHydrated() ? bagCount : 0;
   const [scrolled, setScrolled] = useState(false);
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const menuOpen = menuOpenPath === pathname;
@@ -54,6 +59,44 @@ export function Header() {
                   </li>
                 );
               })}
+              {themes.length > 0 && (
+                <li className="group/themes relative">
+                  <Link
+                    href={`/collections/${themes[0].slug}`}
+                    aria-haspopup="true"
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-3.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card",
+                      pathname.startsWith("/collections/") && "bg-ink text-card",
+                    )}
+                  >
+                    Themes
+                    <ChevronDown className="size-3.5 transition-transform group-hover/themes:rotate-180" aria-hidden />
+                  </Link>
+                  {/* Hover / keyboard-focus dropdown */}
+                  <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/themes:visible group-focus-within/themes:opacity-100 group-hover/themes:visible group-hover/themes:opacity-100">
+                    <div className="flex gap-6 rounded-2xl border-2 border-ink bg-card p-5 shadow-sticker">
+                      {themes.map((t) => (
+                        <div key={t.slug} className="min-w-32">
+                          <Link href={`/collections/${t.slug}`} className="font-display text-sm font-black uppercase tracking-tight hover:text-peel">
+                            {t.name}
+                          </Link>
+                          {t.children.length > 0 && (
+                            <ul className="mt-2 space-y-1.5">
+                              {t.children.map((c) => (
+                                <li key={c.slug}>
+                                  <Link href={`/collections/${c.slug}`} className="text-sm text-ink-soft hover:text-peel">
+                                    {c.name}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </li>
+              )}
             </ul>
           </nav>
 
@@ -138,6 +181,40 @@ export function Header() {
                     </Link>
                   </li>
                 </ul>
+
+                {themes.length > 0 && (
+                  <div className="mt-8 border-t border-card/15 pt-6">
+                    <p className="label mb-3 text-card/45">Shop by theme</p>
+                    <ul className="space-y-4">
+                      {themes.map((t) => (
+                        <li key={t.slug}>
+                          <Link
+                            href={`/collections/${t.slug}`}
+                            onClick={() => setMenuOpenPath(null)}
+                            className="font-display text-xl font-extrabold tracking-tight hover:text-peel"
+                          >
+                            {t.name}
+                          </Link>
+                          {t.children.length > 0 && (
+                            <ul className="mt-2 flex flex-wrap gap-2">
+                              {t.children.map((c) => (
+                                <li key={c.slug}>
+                                  <Link
+                                    href={`/collections/${c.slug}`}
+                                    onClick={() => setMenuOpenPath(null)}
+                                    className="inline-flex rounded-full border border-card/25 px-3 py-1.5 text-sm font-semibold text-card/85 hover:border-peel hover:bg-peel hover:text-card"
+                                  >
+                                    {c.name}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </m.nav>
           )}

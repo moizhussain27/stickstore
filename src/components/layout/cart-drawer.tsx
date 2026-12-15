@@ -27,7 +27,6 @@ export function CartDrawer() {
     closeDrawer,
     updateQty,
     removeItem,
-    addQuantityByProduct,
   } = useCart();
 
   useEffect(() => {
@@ -72,7 +71,7 @@ export function CartDrawer() {
                 {totalCount > 0 && (
                   <span className="rounded-full bg-ink px-2.5 py-0.5 font-mono text-xs font-bold text-card">
                     {totalCount}
-                    {freeCount > 0 ? ` + ${freeCount} free` : ""}
+                    {freeCount > 0 ? ` · ${freeCount} free` : ""}
                   </span>
                 )}
               </div>
@@ -114,20 +113,29 @@ export function CartDrawer() {
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wide text-peel">
                           <Sparkles className="size-3.5 shrink-0" />
-                          Unlock {topHint.promotionName}
+                          {topHint.nextAreFree ? "Your next pick is free" : `Unlock ${topHint.promotionName}`}
                         </p>
                         <p className="mt-1 text-xs leading-snug text-ink">
-                          Add <strong>{topHint.neededMorePaid}</strong> more {topHint.productName} for{" "}
-                          <strong>+{topHint.extraFreeGained} extra free</strong>!
+                          {topHint.nextAreFree ? (
+                            <>
+                              Add <strong>{topHint.addMore}</strong> more {topHint.productName} (any design) —{" "}
+                              <strong>{topHint.addMore === 1 ? "it's" : "they're"} free</strong>!
+                            </>
+                          ) : (
+                            <>
+                              Add <strong>{topHint.addMore}</strong> more {topHint.productName} (any designs) to get{" "}
+                              <strong>{topHint.targetFreeQuantity} free</strong>.
+                            </>
+                          )}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => addQuantityByProduct(topHint.productId, topHint.neededMorePaid)}
+                      <Link
+                        href={topHint.browseHref}
+                        onClick={closeDrawer}
                         className="shrink-0 rounded-full border-2 border-ink bg-card px-3 py-1.5 font-display text-xs font-bold transition-colors hover:bg-ink hover:text-card"
                       >
-                        +{topHint.neededMorePaid}
-                      </button>
+                        Pick designs
+                      </Link>
                     </div>
                   )}
 

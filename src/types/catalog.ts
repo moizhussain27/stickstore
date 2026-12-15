@@ -57,3 +57,16 @@ export type Promotion = {
   freeQuantity: number;
   productIds: string[];
 };
+
+/** Themed collection (e.g. Anime → Dragon Ball). Sits alongside categories. */
+export type Collection = {
+  id: string;
+  parentId: string | null;
+  slug: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  /** Products tagged directly with this collection. */
+  productIds: string[];
+};

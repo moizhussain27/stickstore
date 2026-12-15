@@ -17,6 +17,8 @@ import { verifyOrderToken } from "@/lib/checkout/token";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { formatPrice } from "@/lib/utils";
+import { waLink } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 export const metadata: Metadata = {
   title: "Order Confirmation",
@@ -117,10 +119,12 @@ async function OrderReceipt({
   const totalPaidQty = order.order_items.reduce((s, i) => s + (i.quantity - i.free_quantity), 0);
   const totalFreeQty = order.order_items.reduce((s, i) => s + i.free_quantity, 0);
   const hasCustom = order.order_items.some((i) => Boolean(i.customization));
-  const waNumber = siteConfig.contact.whatsapp.replace(/[^\d]/g, "");
-  const waHref = waNumber
-    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi STICKSTORE! Sending custom artwork for order ${order.order_number}.`)}`
-    : null;
+  const waHref = waLink(siteConfig.contact.whatsapp, `Hi STICKSTORE! Sending custom artwork for order ${order.order_number}.`);
+  // One-tap confirmation to the store (works even before the automatic WhatsApp API is set up).
+  const confirmHref = waLink(
+    siteConfig.contact.whatsapp,
+    `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it.`,
+  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -141,6 +145,18 @@ async function OrderReceipt({
           </div>
           <BrandMark variant="stacked" tone="light" alt="STICKSTORE" className="h-20 w-auto shrink-0" />
         </div>
+
+        {!hasCustom && confirmHref && (
+          <a
+            href={confirmHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-[#25D366] px-5 py-2.5 font-display text-sm font-bold text-ink shadow-sticker-sm transition-transform hover:-translate-y-0.5"
+          >
+            <WhatsAppIcon className="size-5" />
+            Confirm on WhatsApp
+          </a>
+        )}
 
         {hasCustom && (
           <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border-2 border-ink bg-peel-soft p-4 sm:flex-row sm:items-center">
