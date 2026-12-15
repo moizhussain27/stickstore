@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createPublicClient } from "@/lib/supabase/server";
 import { seedCategories, seedProducts, seedPromotions } from "./seed-data";
-import type { Category, Product, Promotion } from "@/types/catalog";
+import type { Category, Collection, Product, Promotion } from "@/types/catalog";
 
 /**
  * Catalogue data access. All reads are cached ("use cache") and tagged `catalog`;
@@ -216,4 +216,51 @@ export async function getStoreSettings(): Promise<{
     freeShippingThreshold:
       data.free_shipping_threshold === null ? null : Number(data.free_shipping_threshold),
   };
+}
+
+// ─── Themed collections (Cars, Anime → Dragon Ball …, Sports) ───────────────
+/**
+ * Active collections with their tagged product ids. Returns [] until the collections
+ * migration (supabase/migrations/20261218000000_collections.sql) has been run, so the
+ * storefront never breaks because of it.
+ */
+export async function getCollections(): Promise<Collection[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+  if (!isSupabaseConfigured) return [];
+
+  const supabase = createPublicClient();
+  const [cols, links] = await Promise.all([
+    supabase.from("collections").select("id, parent_id, slug, name, description, image_url, sort_order").eq("is_active", true).order("sort_order").order("name"),
+    supabase.from("product_collections").select("product_id, collection_id"),
+  ]);
+  if (cols.error || !cols.data) return [];
+  const byCollection = new Map<string, string[]>();
+  for (const l of links.data ?? []) {
+    const arr = byCollection.get(l.collection_id) ?? [];
+    arr.push(l.product_id);
+    byCollection.set(l.collection_id, arr);
+  }
+  return cols.data.map((c: Row) => ({
+    id: c.id,
+    parentId: c.parent_id,
+    slug: c.slug,
+    name: c.name,
+    description: c.description,
+    imageUrl: c.image_url,
+    sortOrder: c.sort_order,
+    productIds: byCollection.get(c.id) ?? [],
+  }));
+}
+
+/** A collection, its children, and every product in it or its children. */
+export async function getCollectionBySlug(slug: string) {
+  const [collections, products] = await Promise.all([getCollections(), getProducts()]);
+  const collection = collections.find((c) => c.slug === slug);
+  if (!collection) return null;
+  const children = collections.filter((c) => c.parentId === collection.id);
+  const parent = collection.parentId ? (collections.find((c) => c.id === collection.parentId) ?? null) : null;
+  const ids = new Set([collection, ...children].flatMap((c) => c.productIds));
+  return { collection, parent, children, products: products.filter((p) => ids.has(p.id)) };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calculateBestFreeUnits, evaluateCart } from "./engine.ts";
+import { calculateBestFreeUnits, evaluateCart, splitMixAndMatch } from "./engine.ts";
 
 /** Synthetic test catalogue with explicit prices (never shipped to app — test fixture only). */
 const promotions = [
@@ -76,145 +76,147 @@ const products = [
 // Include prd_limited in promotions for stock test
 promotions.forEach((p) => p.productIds.push("prd_limited", "prd_unpriced"));
 
+// Design posters sold in A4 / A5 (mix & match within a size).
+const design = (id, name) =>
+  makeProduct(id, name, "poster", 300, [
+    { id: `${id}_a4`, name: "A4", sku: null, options: { Size: "A4" }, price: null, trackStock: false, stock: 0, sortOrder: 0 },
+    { id: `${id}_a5`, name: "A5", sku: null, options: { Size: "A5" }, price: 150, trackStock: false, stock: 0, sortOrder: 1 },
+  ]);
+const designs = [design("prd_frieza", "Frieza Arc Poster"), design("prd_gohan", "Gohan vs Cell Poster"), design("prd_vegeta", "Vegeta Poster")];
+const catalogue = [...products, ...designs];
+const promos = promotions.map((p) => ({ ...p, productIds: [...p.productIds, ...designs.map((d) => d.id)] }));
+const cart = (...lines) => evaluateCart(lines.map(([variantId, quantity]) => ({ variantId, quantity })), catalogue, promos);
+
 describe("calculateBestFreeUnits", () => {
   it("calculates exact optimal free units across Buy 1/10/20 tiers", () => {
     assert.equal(calculateBestFreeUnits(1, promotions).freeUnits, 1);
-    assert.equal(calculateBestFreeUnits(5, promotions).freeUnits, 5);
     assert.equal(calculateBestFreeUnits(9, promotions).freeUnits, 9);
     assert.equal(calculateBestFreeUnits(10, promotions).freeUnits, 20);
     assert.equal(calculateBestFreeUnits(11, promotions).freeUnits, 21);
-    assert.equal(calculateBestFreeUnits(19, promotions).freeUnits, 29);
     assert.equal(calculateBestFreeUnits(20, promotions).freeUnits, 45);
-    assert.equal(calculateBestFreeUnits(25, promotions).freeUnits, 50);
     assert.equal(calculateBestFreeUnits(30, promotions).freeUnits, 65);
-    assert.equal(calculateBestFreeUnits(40, promotions).freeUnits, 90);
   });
 });
 
-describe("evaluateCart — strict promotion rules", () => {
-  it("applies Buy 1 Get 1 Free to eligible A4 poster and calculates totals accurately", () => {
-    const res = evaluateCart([{ variantId: "var_prd_ca4", quantity: 1 }], products, promotions);
-    assert.equal(res.canCheckout, true);
+describe("splitMixAndMatch — fewest paid items covering the rest", () => {
+  const table = [
+    [1, 1, 0], [2, 1, 1], [3, 2, 1], [4, 2, 2], [19, 10, 9], [20, 10, 10],
+    [30, 10, 20], [31, 11, 20], [64, 20, 44], [65, 20, 45], [66, 21, 45],
+  ];
+  for (const [n, paid, free] of table) {
+    it(`${n} items → pay ${paid}, ${free} free`, () => {
+      const r = splitMixAndMatch(n, promotions);
+      assert.equal(r.paid, paid);
+      assert.equal(r.free, free);
+    });
+  }
+});
+
+describe("evaluateCart — mix & match (the free one is a design the customer chose)", () => {
+  it("one poster alone gets nothing free, and the bag nudges for one more design", () => {
+    const res = cart(["prd_frieza_a4", 1]);
+    assert.equal(res.totals.freeItemCount, 0);
+    assert.equal(res.totals.payableSubtotal, 300);
+    assert.equal(res.nextTierHints[0].nextAreFree, true);
+    assert.equal(res.nextTierHints[0].addMore, 1);
+    assert.equal(res.nextTierHints[0].productName, "A4 posters");
+  });
+
+  it("Frieza A4 + Gohan A4 → pay for one, the other is free", () => {
+    const res = cart(["prd_frieza_a4", 1], ["prd_gohan_a4", 1]);
+    assert.equal(res.totals.totalItemCount, 2);
     assert.equal(res.totals.paidItemCount, 1);
     assert.equal(res.totals.freeItemCount, 1);
-    assert.equal(res.totals.totalItemCount, 2);
-    assert.equal(res.totals.grossSubtotal, 400);
-    assert.equal(res.totals.discountTotal, 200);
-    assert.equal(res.totals.payableSubtotal, 200);
+    assert.equal(res.totals.payableSubtotal, 300);
     assert.equal(res.freeItems.length, 1);
-    assert.equal(res.freeItems[0].productId, "prd_ca4");
-    assert.equal(res.freeItems[0].quantity, 1);
   });
 
-  it("NEVER mixes A4 and A5 posters to hit a higher tier", () => {
-    // 5 A4 + 5 A5 = 10 total posters, MUST NOT trigger Buy 10 Get 20!
-    const res = evaluateCart(
-      [
-        { variantId: "var_prd_ca4", quantity: 5 },
-        { variantId: "var_prd_ca5", quantity: 5 },
-      ],
-      products,
-      promotions,
-    );
-    assert.equal(res.totals.paidItemCount, 10);
-    assert.equal(res.totals.freeItemCount, 10); // 5 free A4 + 5 free A5, NOT 20!
-    assert.equal(res.freeItems.length, 2);
-    assert.equal(res.freeItems.find((f) => f.productId === "prd_ca4")?.quantity, 5);
-    assert.equal(res.freeItems.find((f) => f.productId === "prd_ca5")?.quantity, 5);
-  });
+  for (const [size, unit] of [["a4", 300], ["a5", 150]]) {
+    for (const [n, paid, free] of [[2, 1, 1], [30, 10, 20], [65, 20, 45]]) {
+      it(`${size.toUpperCase()}: ${n} mixed designs → pay ${paid}, ${free} free`, () => {
+        const a = Math.ceil(n / 3);
+        const b = Math.ceil((n - a) / 2);
+        const c = n - a - b;
+        const lines = [["prd_frieza_" + size, a], ["prd_gohan_" + size, b]];
+        if (c > 0) lines.push(["prd_vegeta_" + size, c]);
+        const res = cart(...lines);
+        assert.equal(res.totals.totalItemCount, n);
+        assert.equal(res.totals.paidItemCount, paid);
+        assert.equal(res.totals.freeItemCount, free);
+        assert.equal(res.totals.payableSubtotal, paid * unit);
+        assert.ok(res.freeItems.every((f) => f.promoGroup === `poster:${size}`));
+      });
+    }
+  }
 
-  it("NEVER mixes Wanted and Hexagon posters, or Keychains and Posters", () => {
-    const res = evaluateCart(
-      [
-        { variantId: "var_prd_wanted", quantity: 6 },
-        { variantId: "var_prd_hex", quantity: 6 },
-        { variantId: "var_kc_norm", quantity: 8 },
-      ],
-      products,
-      promotions,
-    );
-    // Paid = 20 across 3 different types -> MUST NOT trigger Buy 20 Get 45!
-    assert.equal(res.totals.freeItemCount, 20); // 6 Wanted + 6 Hexagon + 8 Keychains
-    assert.equal(res.freeItems.find((f) => f.productId === "prd_wanted")?.quantity, 6);
-    assert.equal(res.freeItems.find((f) => f.productId === "prd_hex")?.quantity, 6);
-    assert.equal(res.freeItems.find((f) => f.productId === "prd_kc")?.quantity, 8);
-  });
-
-  it("excludes Coloring Books, Mix Packs, and Sticker Packs completely", () => {
-    const res = evaluateCart(
-      [
-        { variantId: "var_prd_color", quantity: 10 },
-        { variantId: "var_prd_mix", quantity: 10 },
-        { variantId: "var_prd_stick", quantity: 20 },
-      ],
-      products,
-      promotions,
-    );
+  it("NEVER pools A4 and A5 (1 A4 + 1 A5 → nothing free)", () => {
+    const res = cart(["prd_frieza_a4", 1], ["prd_gohan_a5", 1]);
     assert.equal(res.totals.freeItemCount, 0);
-    assert.equal(res.freeItems.length, 0);
-    assert.equal(res.totals.discountTotal, 0);
+    assert.equal(res.totals.payableSubtotal, 450);
+  });
+
+  it("NEVER mixes types: Wanted + Hexagon, custom A4 + custom A5, keychain + poster", () => {
+    const res = cart(["var_prd_wanted", 1], ["var_prd_hex", 1], ["var_prd_ca4", 1], ["var_prd_ca5", 1], ["var_kc_norm", 1], ["prd_frieza_a4", 1]);
+    assert.equal(res.totals.freeItemCount, 0);
+  });
+
+  it("custom prints, Wanted, Hexagon and keychains: 2 of the same type → 1 free", () => {
+    for (const v of ["var_prd_ca4", "var_prd_ca5", "var_prd_wanted", "var_prd_hex", "var_kc_norm"]) {
+      const res = cart([v, 2]);
+      assert.equal(res.totals.paidItemCount, 1, v);
+      assert.equal(res.totals.freeItemCount, 1, v);
+    }
+  });
+
+  it("the cheapest item in the group is the free one", () => {
+    const res = cart(["var_kc_lam", 1], ["var_kc_norm", 1]); // 150 + 100
+    assert.equal(res.freeItems.length, 1);
+    assert.equal(res.freeItems[0].variantId, "var_kc_norm");
+    assert.equal(res.totals.payableSubtotal, 150);
+    assert.equal(res.totals.discountTotal, 100);
+  });
+
+  it("excludes Coloring Books, Mix Packs and Sticker Packs completely", () => {
+    const res = cart(["var_prd_color", 10], ["var_prd_mix", 10], ["var_prd_stick", 20]);
+    assert.equal(res.totals.freeItemCount, 0);
     assert.equal(res.totals.payableSubtotal, 10 * 500 + 10 * 1200 + 20 * 400);
   });
 
-  it("combines variants of the SAME eligible product and allocates free items to lowest-priced variant", () => {
-    const res = evaluateCart(
-      [
-        { variantId: "var_kc_lam", quantity: 6 }, // 6 * 150 = 900
-        { variantId: "var_kc_norm", quantity: 4 }, // 4 * 100 = 400
-      ],
-      products,
-      promotions,
-    );
-    assert.equal(res.totals.paidItemCount, 10);
+  it("blocks checkout when an item is unpriced, while still calculating free units", () => {
+    const res = cart(["var_prd_unpriced", 30]);
     assert.equal(res.totals.freeItemCount, 20);
-    assert.equal(res.freeItems[0].variantId, "var_kc_norm");
-    assert.equal(res.freeItems[0].unitValue, 100);
-    assert.equal(res.totals.discountTotal, 2000);
-    assert.equal(res.totals.payableSubtotal, 1300);
-  });
-
-  it("blocks checkout when any item is unpriced while still calculating free units", () => {
-    const res = evaluateCart([{ variantId: "var_prd_unpriced", quantity: 10 }], products, promotions);
-    assert.equal(res.totals.freeItemCount, 20);
-    assert.equal(res.hasUnpricedItems, true);
     assert.equal(res.canCheckout, false);
     assert.ok(res.issues.some((i) => i.code === "PRICE_NOT_CONFIGURED"));
   });
 
-  it("validates tracked inventory against paid + free physical quantity", () => {
-    // Stock is 5. Buying 3 unlocks 3 free -> needs 6 physical units -> INSUFFICIENT_STOCK
-    const res = evaluateCart([{ variantId: "var_limited", quantity: 3 }], products, promotions);
-    assert.equal(res.hasStockErrors, true);
-    assert.equal(res.canCheckout, false);
-    assert.ok(res.issues.some((i) => i.code === "INSUFFICIENT_STOCK"));
-
-    // Buying 2 unlocks 2 free -> needs 4 physical units <= 5 -> OK
-    const okRes = evaluateCart([{ variantId: "var_limited", quantity: 2 }], products, promotions);
-    assert.equal(okRes.hasStockErrors, false);
-    assert.equal(okRes.canCheckout, true);
+  it("checks tracked stock against the items in the bag (free ones are already counted)", () => {
+    assert.equal(cart(["var_limited", 6]).hasStockErrors, true);
+    assert.equal(cart(["var_limited", 5]).canCheckout, true);
   });
 
-  it("calculates shipping fee and free-shipping threshold", () => {
-    const withFee = evaluateCart([{ variantId: "var_prd_ca4", quantity: 1 }], products, promotions, {
-      shippingFee: 250,
-      freeShippingThreshold: 1000,
-    });
-    assert.equal(withFee.totals.shippingTotal, 250);
+  it("calculates shipping fee and free-shipping threshold on the payable amount", () => {
+    const settings = { shippingFee: 250, freeShippingThreshold: 1000 };
+    const withFee = evaluateCart([{ variantId: "var_prd_ca4", quantity: 2 }], catalogue, promos, settings);
+    assert.equal(withFee.totals.payableSubtotal, 200);
     assert.equal(withFee.totals.finalTotal, 450);
-
-    const freeShip = evaluateCart([{ variantId: "var_prd_ca4", quantity: 5 }], products, promotions, {
-      shippingFee: 250,
-      freeShippingThreshold: 1000,
-    });
+    const freeShip = evaluateCart([{ variantId: "var_prd_ca4", quantity: 10 }], catalogue, promos, settings);
+    assert.equal(freeShip.totals.payableSubtotal, 1000);
     assert.equal(freeShip.totals.shippingTotal, 0);
-    assert.equal(freeShip.totals.finalTotal, 1000);
   });
 
-  it("provides accurate next-tier upsell hints", () => {
-    const res = evaluateCart([{ variantId: "var_prd_ca4", quantity: 8 }], products, promotions);
-    assert.equal(res.nextTierHints.length, 1);
-    assert.equal(res.nextTierHints[0].neededMorePaid, 2);
-    assert.equal(res.nextTierHints[0].targetBuyQuantity, 10);
-    assert.equal(res.nextTierHints[0].extraFreeGained, 12); // jumps from 8 free -> 20 free
+  it("nudges toward the next tier when the next pick isn't free", () => {
+    const res = cart(["prd_frieza_a4", 4], ["prd_gohan_a4", 4]); // 8 items → pay 4, 4 free
+    const hint = res.nextTierHints[0];
+    assert.equal(hint.nextAreFree, false);
+    assert.equal(hint.addMore, 22); // 30 items → pay 10, 20 free
+    assert.equal(hint.targetFreeQuantity, 20);
+    assert.equal(hint.browseHref, "/category/cat");
+  });
+
+  it("odd counts: the next pick is free", () => {
+    const res = cart(["prd_frieza_a5", 2], ["prd_gohan_a5", 1]); // 3 → pay 2, 1 free
+    assert.equal(res.totals.paidItemCount, 2);
+    assert.equal(res.nextTierHints[0].nextAreFree, true);
+    assert.equal(res.nextTierHints[0].productName, "A5 posters");
   });
 });

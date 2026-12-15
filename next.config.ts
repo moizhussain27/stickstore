@@ -6,6 +6,10 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Admin product-image uploads go through a server action, one file per request (max 5 MB each).
+  experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   partialPrefetching: true,
   images: {
     formats: ["image/avif", "image/webp"],

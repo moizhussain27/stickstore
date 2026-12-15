@@ -1,11 +1,13 @@
 import { revalidateTag } from "next/cache";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { validateCartOnServer } from "@/lib/cart/server";
 import { CATALOG_TAG } from "@/lib/catalog/queries";
+import { RECENT_ORDERS_TAG } from "@/lib/orders/recent";
 import { createOrderPayloadSchema } from "@/lib/checkout/schema";
 import { signOrderToken } from "@/lib/checkout/token";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { sendOrderConfirmation } from "@/lib/whatsapp-cloud";
 
 /**
  * POST /api/orders
@@ -114,6 +116,19 @@ export async function POST(request: Request) {
 
     // Invalidate catalogue cache immediately so tracked stock counts stay fresh
     revalidateTag(CATALOG_TAG, { expire: 0 });
+    // Fresh entry for the storefront's real "recent orders" feed.
+    revalidateTag(RECENT_ORDERS_TAG, { expire: 0 });
+
+    // Automatic WhatsApp confirmation — runs after the response is sent, never delays or fails the order.
+    after(() =>
+      sendOrderConfirmation({
+        customerName: pOrder.customer_name,
+        phone: pOrder.phone,
+        whatsapp: pOrder.whatsapp,
+        orderNumber,
+        total: pOrder.total,
+      }),
+    );
 
     const token = signOrderToken(orderNumber);
     const redirectUrl = `/order/${encodeURIComponent(orderNumber)}?t=${encodeURIComponent(token)}`;

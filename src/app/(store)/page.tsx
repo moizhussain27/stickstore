@@ -1,92 +1,89 @@
-import { CategoryGrid } from "@/components/home/category-grid";
-import { Hero } from "@/components/home/hero";
-import { MixPacksSection } from "@/components/home/mix-packs-section";
-import { NewsletterSection } from "@/components/home/newsletter-section";
-import { OffersSection } from "@/components/home/offers-section";
-import { ProductRail } from "@/components/home/product-rail";
-import { ReviewsSection } from "@/components/home/reviews-section";
-import { SocialGallery } from "@/components/home/social-gallery";
-import { Marquee } from "@/components/ui/marquee";
-import {
-  getActivePromotions,
-  getBestsellers,
-  getCategories,
-  getFeaturedProducts,
-  getProducts,
-  getProductsByCategory,
-} from "@/lib/catalog/queries";
+import { BestsellerIndex } from "@/components/home/bestseller-index";
+import { BrandIntro } from "@/components/home/brand-intro";
+import { CategoryJourney, type JourneyPanel } from "@/components/home/category-journey";
+import { FeaturedCollage, type ShowcaseProduct } from "@/components/home/featured-collage";
+import { FinalCta } from "@/components/home/final-cta";
+import { HeroScene } from "@/components/home/hero-scene";
+import { OffersStack } from "@/components/home/offers-stack";
+import { offerLabelFor } from "@/components/home/product-rail";
+import { Testimonials } from "@/components/home/testimonials";
+import { WhyUs } from "@/components/home/why-us";
+import { categoryArt, testimonials } from "@/config/home";
+import { categoryFormats } from "@/lib/catalog/formats";
+import { getActivePromotions, getBestsellers, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
+import { formatPrice, fromPrice } from "@/lib/utils";
+import type { Product, Promotion } from "@/types/catalog";
 
+/**
+ * Homepage — a scroll-driven journey through the brand:
+ * Hero → Brand intro → Category journey → Offers → Featured → Best sellers → Why us
+ * → (Testimonials, when genuine ones exist) → Final CTA. The footer comes from StoreLayout.
+ *
+ * All product, category, price and offer data comes from the catalogue queries, so the
+ * page updates automatically when the admin dashboard edits the catalogue later.
+ */
 export default async function HomePage() {
-  const [categories, featured, bestsellers, mixPacks, promotions, products] = await Promise.all([
+  const [categories, products, featured, bestsellers, promotions] = await Promise.all([
     getCategories(),
-    getFeaturedProducts(8),
-    getBestsellers(4),
-    getProductsByCategory("mix-packs"),
-    getActivePromotions(),
     getProducts(),
+    getFeaturedProducts(6),
+    getBestsellers(5),
+    getActivePromotions(),
   ]);
 
-  const tapeItems = [
-    ...promotions.map((p) => `Buy ${p.buyQuantity} Get ${p.freeQuantity} Free`),
-    "Cash on Delivery",
-    "Custom Posters & Keychains",
-  ];
+  const panels: JourneyPanel[] = categories.map((c) => {
+    const inCategory = products.filter((p) => p.categorySlug === c.slug);
+    const images = [...new Set(inCategory.flatMap((p) => p.images.map((i) => i.url)))];
+    const main = c.imageUrl ?? images[0] ?? "/images/hero-wall-collage.jpg";
+    const art = categoryArt[c.slug];
+    return {
+      slug: c.slug,
+      name: c.name,
+      headline: art?.headline ?? inCategory[0]?.tagline ?? "",
+      description: c.description,
+      image: main,
+      extraImages: images.filter((src) => src !== main).slice(0, 2),
+      formatsLabel: art?.formatsLabel ?? "Options",
+      formats: categoryFormats(inCategory),
+    };
+  });
+
+  const offers = [...promotions]
+    .sort((a, b) => a.buyQuantity - b.buyQuantity)
+    .map((p) => ({ id: p.id, buy: p.buyQuantity, free: p.freeQuantity }));
+  const eligibleIds = new Set(promotions.flatMap((p) => p.productIds));
+  const eligible = products.filter((p) => eligibleIds.has(p.id)).map((p) => ({ name: p.name, slug: p.slug }));
+  const excluded = categories
+    .filter((c) => !products.some((p) => p.categorySlug === c.slug && eligibleIds.has(p.id)))
+    .map((c) => c.name);
+  const firstOffer = offers[0];
 
   return (
     <>
-      {/* 1. Animated Hero */}
-      <Hero />
-
-      {/* Crossed STICKSTORE tape marquees */}
-      <div className="relative h-28 w-full overflow-hidden md:h-32" aria-label="Store highlights">
-        <Marquee
-          items={["Custom Posters", "Keychains & PVC Cards", "Sticker Packs", "Mix Packs", "Coloring Books", "Wanted Posters"]}
-          className="absolute -inset-x-6 top-8 rotate-[2deg] border-y-2 border-ink bg-ink py-3 font-display text-lg font-extrabold uppercase tracking-wide text-card/85 md:text-xl"
-        />
-        <Marquee
-          items={tapeItems}
-          className="absolute -inset-x-6 top-8 -rotate-[1.5deg] border-y-2 border-ink bg-peel py-3 font-display text-lg font-black uppercase tracking-wide text-card md:text-xl"
-        />
-      </div>
-
-      {/* 2. Featured Products */}
-      <ProductRail
-        id="featured"
-        eyebrow="Featured"
-        title="Fresh off the press."
-        products={featured}
-        promotions={promotions}
-      />
-
-      {/* 3. Shop by Category */}
-      <CategoryGrid categories={categories} />
-
-      {/* 4. Special Offers */}
-      <OffersSection promotions={promotions} products={products} />
-
-      {/* 5. Best Sellers */}
-      <ProductRail
-        id="bestsellers"
-        eyebrow="Best Sellers"
-        title="What everyone’s sticking up."
-        products={bestsellers}
-        promotions={promotions}
-        href="/shop?sort=featured"
-        linkLabel="See all best sellers"
-        className="border-b-2 border-ink bg-card/70"
-      />
-
-      {/* 6. Mix Packs */}
-      <MixPacksSection packs={mixPacks} />
-
-      {/* 7. Customer Reviews */}
-      <ReviewsSection />
-
-      {/* 8. Social Media Gallery */}
-      <SocialGallery />
-
-      {/* 9. Newsletter (10. Footer rendered by StoreLayout) */}
-      <NewsletterSection />
+      <HeroScene offerLine={firstOffer ? `Buy ${firstOffer.buy} Get ${firstOffer.free} Free on eligible items` : null} />
+      <BrandIntro />
+      <CategoryJourney panels={panels} />
+      <OffersStack offers={offers} eligible={eligible} excluded={excluded} />
+      <FeaturedCollage products={featured.map((p) => toShowcase(p, promotions))} />
+      <BestsellerIndex products={bestsellers.map((p) => toShowcase(p, promotions))} />
+      <WhyUs />
+      <Testimonials items={testimonials} />
+      <FinalCta />
     </>
   );
+}
+
+function toShowcase(p: Product, promotions: Promotion[]): ShowcaseProduct {
+  const image = p.images[0];
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    category: p.categoryName,
+    image: image?.url ?? null,
+    alt: image?.alt ?? p.name,
+    price: formatPrice(fromPrice(p.basePrice, p.variants)),
+    offer: offerLabelFor(p.id, promotions),
+    custom: p.isCustomizable,
+  };
 }

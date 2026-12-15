@@ -11,15 +11,20 @@ import type { Product, Promotion } from "@/types/catalog";
  *    - are explicitly attached to an active `Promotion` (`promotion.productIds`).
  * 2. Excluded products (Coloring Books, Mix Packs, Sticker Packs) have
  *    `promoGroup = null` and are never eligible.
- * 3. Eligibility is calculated strictly per `(productId, promoGroup)` bucket —
- *    NEVER across different product types:
+ * 3. MIX & MATCH: eligibility is calculated per offer group (promoGroup + size),
+ *    pooling every design of that type — Frieza A4 + Gohan A4 count together —
+ *    but NEVER across different product types or sizes:
  *    - A4 cannot unlock A5, A5 cannot unlock A4.
  *    - Wanted cannot unlock Hexagon.
  *    - Keychains cannot unlock posters.
  *    - Different eligible product types always calculate independently.
- * 4. Free items always match the purchased product type.
- * 5. Unbounded-knapsack DP finds the exact maximum free quantity from the
- *    currently active promotion tiers (e.g. Buy 1 Get 1, Buy 10 Get 20, Buy 20 Get 45).
+ * 4. Free items always match the purchased product type — and, for products sold
+ *    in sizes (a "Size" variant option such as A4 / A5), the purchased size:
+ *    A4 unlocks free A4, A5 unlocks free A5, never across sizes.
+ * 5. The customer chooses every item (so a free poster is a design they picked, not an
+ *    automatic duplicate). For N items in a group, the engine finds the FEWEST paid items
+ *    whose best tier combination (unbounded-knapsack DP) covers the rest; the cheapest
+ *    items in the group are the free ones. Any 2 → pay 1; any 30 → pay 10; any 65 → pay 20.
  * 6. Server-side callers pass ONLY `{ variantId, quantity }` from the client
  *    and compute all prices, free quantities, discounts, and totals from
  *    authoritative catalogue records.
@@ -62,9 +67,12 @@ export type EvaluatedCartLine = {
   productSlug: string;
   productName: string;
   categoryName: string;
+  categorySlug: string;
   variantId: string;
   variantName: string;
   promoGroup: string | null;
+  /** Print size from the variant's "Size" option (e.g. "A4"), or null. */
+  size: string | null;
   imageUrl: string | null;
   isCustomizable: boolean;
   unitPrice: number | null;
@@ -102,12 +110,17 @@ export type EvaluatedFreeItem = {
 export type NextTierHint = {
   productId: string;
   productSlug: string;
+  /** Group label, e.g. "A4 posters", "Wanted posters", "keychains". */
   productName: string;
   promoGroup: string;
-  currentPaidQuantity: number;
+  /** Where to pick more designs (category page, or the product page for custom prints). */
+  browseHref: string;
+  currentQuantity: number;
   currentFreeQuantity: number;
-  neededMorePaid: number;
-  targetBuyQuantity: number;
+  /** Items to add to reach the next step. */
+  addMore: number;
+  /** True when every one of those `addMore` items would be free. */
+  nextAreFree: boolean;
   targetFreeQuantity: number;
   extraFreeGained: number;
   promotionName: string;
@@ -137,6 +150,66 @@ const MAX_QTY_PER_LINE = 500;
 
 function roundMoney(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+/** The variant's print size (its "Size" option, any letter case), or null when the product has no sizes. */
+export function variantSize(options: Record<string, string> | null | undefined): string | null {
+  if (!options) return null;
+  const key = Object.keys(options).find((k) => k.trim().toLowerCase() === "size");
+  const value = key ? options[key]?.trim() : "";
+  return value ? value : null;
+}
+
+/**
+ * Offer group for a purchased variant: the product's promo group, narrowed to the
+ * variant's size when it has one ("poster" + A5 → "poster:a5"). Each group calculates
+ * its offers independently.
+ */
+export function offerGroupFor(promoGroup: string | null, options: Record<string, string> | null | undefined): string | null {
+  if (!promoGroup) return null;
+  const size = variantSize(options);
+  return size ? `${promoGroup}:${size.toLowerCase()}` : promoGroup;
+}
+
+/**
+ * Mix & match split: N items of one offer group → the fewest paid items whose best tier
+ * combination covers the rest. P + bestFree(P) never decreases as P grows, so binary search.
+ */
+export function splitMixAndMatch(
+  totalUnits: number,
+  tiers: Promotion[],
+): { paid: number; free: number; applied: AppliedPromotionTier[] } {
+  const n = Math.max(0, Math.floor(totalUnits));
+  if (n === 0) return { paid: 0, free: 0, applied: [] };
+  let lo = 1;
+  let hi = n;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (mid + calculateBestFreeUnits(mid, tiers).freeUnits >= n) hi = mid;
+    else lo = mid + 1;
+  }
+  const best = calculateBestFreeUnits(lo, tiers);
+  const free = Math.min(n - lo, best.freeUnits);
+  return { paid: n - free, free, applied: free > 0 ? best.applied : [] };
+}
+
+const GROUP_LABELS: Record<string, string> = {
+  "custom-a4": "custom A4 posters",
+  "custom-a5": "custom A5 posters",
+  wanted: "Wanted posters",
+  hexagon: "Hexagon posters",
+  keychain: "keychains",
+  a4: "A4 posters",
+  a5: "A5 posters",
+};
+
+/** Human label for an offer group ("poster:a4" → "A4 posters"). */
+export function offerGroupLabel(group: string | null, fallback = "items"): string {
+  if (!group) return fallback;
+  if (GROUP_LABELS[group]) return GROUP_LABELS[group];
+  const [base, size] = group.split(":");
+  if (size) return `${size.toUpperCase()} ${GROUP_LABELS[base] ?? `${base.replace(/-/g, " ")}s`}`;
+  return GROUP_LABELS[base] ?? fallback;
 }
 
 /**
@@ -267,9 +340,11 @@ export function evaluateCart(
       productSlug: product.slug,
       productName: product.name,
       categoryName: product.categoryName,
+      categorySlug: product.categorySlug,
       variantId: variant.id,
       variantName: variant.name,
-      promoGroup: product.promoGroup,
+      promoGroup: offerGroupFor(product.promoGroup, variant.options),
+      size: variantSize(variant.options),
       imageUrl: product.images[0]?.url ?? null,
       isCustomizable: product.isCustomizable,
       unitPrice,
@@ -286,86 +361,100 @@ export function evaluateCart(
     });
   }
 
-  // Group eligible lines strictly by (productId + promoGroup) so different
-  // product types NEVER mix, while variants of the same eligible product combine cleanly.
+  // MIX & MATCH: pool every design of the same offer group (type + size) — Frieza A4 and
+  // Gohan A4 count together — while different types and sizes NEVER mix.
   const buckets = new Map<string, EvaluatedCartLine[]>();
   for (const line of lines) {
     if (!line.eligibleForOffers || !line.promoGroup) continue;
-    const bucketKey = `${line.productId}::${line.promoGroup}`;
-    const arr = buckets.get(bucketKey) ?? [];
+    const arr = buckets.get(line.promoGroup) ?? [];
     arr.push(line);
-    buckets.set(bucketKey, arr);
+    buckets.set(line.promoGroup, arr);
   }
 
   const freeItems: EvaluatedFreeItem[] = [];
   const nextTierHints: NextTierHint[] = [];
 
-  for (const bucketLines of buckets.values()) {
-    const sample = bucketLines[0];
-    const promoGroup = sample.promoGroup!;
-    const eligiblePromos = promotions.filter((pr) => pr.productIds.includes(sample.productId));
-    const bucketPaidQty = bucketLines.reduce((sum, l) => sum + l.paidQuantity, 0);
+  for (const [promoGroup, bucketLines] of buckets.entries()) {
+    // Only tiers every product in the group takes part in.
+    const tiers = promotions.filter((pr) => bucketLines.every((l) => pr.productIds.includes(l.productId)));
+    if (tiers.length === 0) continue;
 
-    const { freeUnits, applied } = calculateBestFreeUnits(bucketPaidQty, eligiblePromos);
+    const groupUnits = bucketLines.reduce((sum, l) => sum + l.totalQuantity, 0);
+    const { free, applied } = splitMixAndMatch(groupUnits, tiers);
+    const summaryLabel = summarizeApplied(applied);
 
-    if (freeUnits > 0) {
-      // Assign free units to the lowest-priced purchased variant in this product bucket
-      // (prevents price arbitrage across variants while matching the exact purchased product type).
-      const targetLine = [...bucketLines].sort((a, b) => {
-        const pa = a.unitPrice ?? Number.POSITIVE_INFINITY;
-        const pb = b.unitPrice ?? Number.POSITIVE_INFINITY;
-        return pa - pb;
-      })[0];
-
-      targetLine.freeQuantity = freeUnits;
-      targetLine.totalQuantity = targetLine.paidQuantity + freeUnits;
-      targetLine.appliedPromotions = applied;
-
-      if (targetLine.unitPrice !== null) {
-        targetLine.grossLineTotal = roundMoney(targetLine.unitPrice * targetLine.totalQuantity);
-        targetLine.discountLineTotal = roundMoney(targetLine.unitPrice * freeUnits);
-        targetLine.payableLineTotal = roundMoney(targetLine.unitPrice * targetLine.paidQuantity);
+    // The cheapest items in the group are the free ones (stops price arbitrage).
+    let remaining = free;
+    const byPrice = [...bucketLines].sort(
+      (a, b) => (a.unitPrice ?? Number.POSITIVE_INFINITY) - (b.unitPrice ?? Number.POSITIVE_INFINITY),
+    );
+    for (const line of byPrice) {
+      if (remaining <= 0) break;
+      const lineFree = Math.min(remaining, line.totalQuantity);
+      remaining -= lineFree;
+      line.freeQuantity = lineFree;
+      line.paidQuantity = line.totalQuantity - lineFree;
+      line.appliedPromotions = applied;
+      if (line.unitPrice !== null) {
+        line.discountLineTotal = roundMoney(line.unitPrice * lineFree);
+        line.payableLineTotal = roundMoney(line.unitPrice * line.paidQuantity);
       }
-
       freeItems.push({
-        key: `free::${targetLine.variantId}`,
-        productId: targetLine.productId,
-        productSlug: targetLine.productSlug,
-        productName: targetLine.productName,
-        variantId: targetLine.variantId,
-        variantName: targetLine.variantName,
+        key: `free::${line.variantId}`,
+        productId: line.productId,
+        productSlug: line.productSlug,
+        productName: line.productName,
+        variantId: line.variantId,
+        variantName: line.variantName,
         promoGroup,
-        imageUrl: targetLine.imageUrl,
-        quantity: freeUnits,
-        unitValue: targetLine.unitPrice,
-        totalValue: targetLine.unitPrice !== null ? roundMoney(targetLine.unitPrice * freeUnits) : null,
+        imageUrl: line.imageUrl,
+        quantity: lineFree,
+        unitValue: line.unitPrice,
+        totalValue: line.unitPrice !== null ? roundMoney(line.unitPrice * lineFree) : null,
         appliedPromotions: applied,
-        summaryLabel: summarizeApplied(applied),
+        summaryLabel,
       });
     }
 
-    // Compute a helpful next-tier nudge if a higher buyQuantity tier exists
-    const higherTiers = eligiblePromos
-      .filter((t) => t.buyQuantity > bucketPaidQty)
-      .sort((a, b) => a.buyQuantity - b.buyQuantity);
-    if (higherTiers.length > 0) {
-      const nextTier = higherTiers[0];
-      const nextCalc = calculateBestFreeUnits(nextTier.buyQuantity, eligiblePromos);
-      const extraFreeGained = nextCalc.freeUnits - freeUnits;
-      if (extraFreeGained > 0) {
-        nextTierHints.push({
-          productId: sample.productId,
-          productSlug: sample.productSlug,
-          productName: sample.productName,
-          promoGroup,
-          currentPaidQuantity: bucketPaidQty,
-          currentFreeQuantity: freeUnits,
-          neededMorePaid: nextTier.buyQuantity - bucketPaidQty,
-          targetBuyQuantity: nextTier.buyQuantity,
-          targetFreeQuantity: nextCalc.freeUnits,
-          extraFreeGained,
-          promotionName: nextTier.name,
-        });
+    // Nudge: either "the next N are free", or how many more reach the next tier.
+    const sample = bucketLines[0];
+    const base = {
+      productId: sample.productId,
+      productSlug: sample.productSlug,
+      productName: offerGroupLabel(promoGroup, sample.productName),
+      promoGroup,
+      browseHref: sample.isCustomizable ? `/product/${sample.productSlug}` : `/category/${sample.categorySlug}`,
+      currentQuantity: groupUnits,
+      currentFreeQuantity: free,
+    };
+    const paidNow = groupUnits - free;
+    let freeAdds = 0;
+    while (freeAdds < 200 && splitMixAndMatch(groupUnits + freeAdds + 1, tiers).paid === paidNow) freeAdds++;
+    if (freeAdds > 0) {
+      const tier = calculateBestFreeUnits(paidNow, tiers).applied[0];
+      nextTierHints.push({
+        ...base,
+        addMore: freeAdds,
+        nextAreFree: true,
+        targetFreeQuantity: free + freeAdds,
+        extraFreeGained: freeAdds,
+        promotionName: tier?.promotionName ?? tiers[0].name,
+      });
+    } else {
+      const nextTier = [...tiers].sort((a, b) => a.buyQuantity - b.buyQuantity).find((t) => t.buyQuantity > paidNow);
+      if (nextTier) {
+        const targetFree = calculateBestFreeUnits(nextTier.buyQuantity, tiers).freeUnits;
+        const targetUnits = nextTier.buyQuantity + targetFree;
+        if (targetFree > free && targetUnits > groupUnits) {
+          nextTierHints.push({
+            ...base,
+            addMore: targetUnits - groupUnits,
+            nextAreFree: false,
+            targetFreeQuantity: targetFree,
+            extraFreeGained: targetFree - free,
+            promotionName: nextTier.name,
+          });
+        }
       }
     }
   }

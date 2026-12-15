@@ -17,7 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
 import { BrandMark } from "@/components/layout/logo";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
 
 export function CartPageView() {
@@ -30,7 +30,6 @@ export function CartPageView() {
     freeCount,
     updateQty,
     removeItem,
-    addQuantityByProduct,
     clearCart,
     revalidate,
   } = useCart();
@@ -116,21 +115,25 @@ export function CartPageView() {
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 font-display text-xs font-black uppercase tracking-wide text-peel">
                     <Sparkles className="size-3.5" />
-                    Close to {hint.promotionName}
+                    {hint.nextAreFree ? "Your next pick is free" : `Close to ${hint.promotionName}`}
                   </p>
                   <p className="mt-1 text-sm text-ink">
-                    Add <strong>{hint.neededMorePaid}</strong> more <strong>{hint.productName}</strong> to get{" "}
-                    <strong>+{hint.extraFreeGained} extra free</strong> ({hint.targetFreeQuantity} free total).
+                    {hint.nextAreFree ? (
+                      <>
+                        Add <strong>{hint.addMore}</strong> more <strong>{hint.productName}</strong> — any design —{" "}
+                        and {hint.addMore === 1 ? "it's" : "they're"} <strong>free</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Add <strong>{hint.addMore}</strong> more <strong>{hint.productName}</strong> (any designs) to get{" "}
+                        <strong>{hint.targetFreeQuantity} free</strong> (+{hint.extraFreeGained}).
+                      </>
+                    )}
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ink"
-                  onClick={() => addQuantityByProduct(hint.productId, hint.neededMorePaid)}
-                >
-                  Add +{hint.neededMorePaid}
-                </Button>
+                <ButtonLink href={hint.browseHref} size="sm" variant="ink">
+                  Pick designs
+                </ButtonLink>
               </li>
             ))}
           </ul>
@@ -177,7 +180,9 @@ export function CartPageView() {
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {line?.eligibleForOffers ? (
                               <span className="rounded-full bg-peel-soft px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-peel">
-                                Offer eligible · +{line.freeQuantity} free unlocked
+                                {line.freeQuantity > 0
+                                  ? `${line.freeQuantity} of these free`
+                                  : "Offer eligible · mix with any design"}
                               </span>
                             ) : (
                               <span className="rounded-full bg-paper-deep px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-ink-soft">
@@ -254,7 +259,7 @@ export function CartPageView() {
                 <Gift className="size-5 text-peel" />
                 Unlocked Free Items ({freeCount})
               </h2>
-              <span className="label text-peel">Matched per product type</span>
+              <span className="label text-peel">Cheapest picks in each offer type & size</span>
             </div>
 
             <ul className="divide-y divide-card/15">
