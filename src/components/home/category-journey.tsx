@@ -65,11 +65,14 @@ export function CategoryJourney({ panels }: { panels: JourneyPanel[] }) {
           const st = { containerAnimation: move, trigger: panel, start: "left right", end: "right left", scrub: true };
           gsap.fromTo(panel.querySelector("[data-img]"), { xPercent: -9 }, { xPercent: 9, ease: "none", scrollTrigger: st });
           gsap.fromTo(panel.querySelector("[data-num]"), { xPercent: 40 }, { xPercent: -40, ease: "none", scrollTrigger: st });
-          gsap.fromTo(
-            panel.querySelectorAll("[data-extra]"),
-            { rotate: (j) => (j ? 14 : -14), x: 0 },
-            { rotate: (j) => (j ? 4 : -5), x: (j) => (j ? 40 : -40), ease: "none", scrollTrigger: st },
-          );
+          const extras = panel.querySelectorAll("[data-extra]");
+          if (extras.length) {
+            gsap.fromTo(
+              extras,
+              { rotate: (j) => (j ? 14 : -14), x: 0 },
+              { rotate: (j) => (j ? 4 : -5), x: (j) => (j ? 40 : -40), ease: "none", scrollTrigger: st },
+            );
+          }
           gsap.from(panel.querySelectorAll("[data-reveal]"), {
             y: 50,
             autoAlpha: 0,
