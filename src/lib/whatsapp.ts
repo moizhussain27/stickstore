@@ -1,6 +1,6 @@
 /** WhatsApp helpers shared by the store and admin. */
 
-/** Any Pakistani format (0300-1234567, +92 300 1234567, 92300…) → international digits for wa.me / the Cloud API. */
+/** Any Pakistani format (0300-1234567, +92 300 1234567, 92300…) → international digits for wa.me links. */
 export function toWhatsAppNumber(raw: string | null | undefined): string {
   const d = (raw ?? "").replace(/\D/g, "");
   if (!d) return "";

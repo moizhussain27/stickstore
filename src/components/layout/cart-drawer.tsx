@@ -1,6 +1,8 @@
 "use client";
 
 import { AnimatePresence, m } from "framer-motion";
+import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
+import { itemPayable } from "@/lib/cart/allocate";
 import { AlertCircle, ArrowRight, Gift, Loader2, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -153,7 +155,7 @@ export function CartDrawer() {
                     {items.map((item) => {
                       const line = evalByVariant.get(item.variantId);
                       const unitPrice = line ? line.unitPrice : item.unitPrice;
-                      const payable = line ? line.payableLineTotal : unitPrice !== null ? unitPrice * item.quantity : null;
+                      const payable = line ? itemPayable(item, items, line) : unitPrice !== null ? unitPrice * item.quantity : null;
 
                       return (
                         <li key={item.key} className="flex gap-3.5 py-4">
@@ -162,9 +164,7 @@ export function CartDrawer() {
                             onClick={closeDrawer}
                             className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border-2 border-ink bg-paper-deep"
                           >
-                            {item.imageUrl && (
-                              <Image src={item.imageUrl} alt={item.productName} fill sizes="80px" className="object-cover" />
-                            )}
+                            <BagThumb item={item} sizes="80px" />
                           </Link>
                           <div className="flex min-w-0 flex-1 flex-col justify-between">
                             <div className="flex items-start justify-between gap-2">
@@ -177,6 +177,7 @@ export function CartDrawer() {
                                   {item.productName}
                                 </Link>
                                 <p className="mt-0.5 text-xs text-ink-soft">{item.variantName}</p>
+                                <DesignLines item={item} max={2} />
                               </div>
                               <button
                                 type="button"

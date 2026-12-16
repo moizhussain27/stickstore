@@ -390,6 +390,7 @@ export async function getDashboard(): Promise<DashboardData> {
 // ─── collections (themes) ───────────────────────────────────────────────────
 export type AdminCollection = {
   id: string;
+  imageUrl: string | null;
   parentId: string | null;
   slug: string;
   name: string;
@@ -404,7 +405,7 @@ export async function listCollections(): Promise<AdminCollection[] | null> {
   const supabase = await db();
   const { data, error } = await supabase
     .from("collections")
-    .select("id, parent_id, slug, name, description, sort_order, is_active, product_collections ( count )")
+    .select("id, parent_id, slug, name, description, image_url, sort_order, is_active, product_collections ( count )")
     .order("sort_order")
     .order("name");
   if (error) return null;
@@ -416,6 +417,7 @@ export async function listCollections(): Promise<AdminCollection[] | null> {
     description: c.description,
     sortOrder: c.sort_order,
     isActive: c.is_active,
+    imageUrl: c.image_url,
     productCount: c.product_collections?.[0]?.count ?? 0,
   }));
 }

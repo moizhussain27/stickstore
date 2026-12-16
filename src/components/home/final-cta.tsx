@@ -79,10 +79,10 @@ export function FinalCta() {
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" strokeWidth={2.5} />
               </ButtonLink>
               <Link
-                href="/category/custom-posters"
+                href="/customized"
                 className="inline-flex h-14 items-center justify-center rounded-full border-2 border-card/80 px-8 font-display text-[0.95rem] font-bold tracking-tight text-card transition-colors duration-200 hover:bg-card hover:text-ink"
               >
-                Create a custom poster
+                Customize your own
               </Link>
             </div>
           </div>

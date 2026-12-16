@@ -8,11 +8,14 @@ import { useMemo, useRef, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { Button } from "@/components/ui/button";
 import { PRINT_SIZES, isSizeOption } from "@/lib/catalog/sizes";
+import { PRINT_SHAPES } from "@/lib/studio/config";
 import { offerGroupFor, offerGroupLabel, splitMixAndMatch, variantSize } from "@/lib/promotions/engine";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
 import { LiveViewers } from "./live-viewers";
+
+const STUDIO_SLUGS = new Set(Object.keys(PRINT_SHAPES));
 
 /** Extract ordered option groups (e.g., Chain: ["With chain", "Without chain"]) from variants. */
 function extractOptionGroups(product: Product) {
@@ -366,6 +369,19 @@ export function ProductDetail({
             </Button>
           )}
         </div>
+
+        {product.isCustomizable && STUDIO_SLUGS.has(product.slug) && (
+          <Link
+            href={`/customized?product=${product.slug}`}
+            className="group mt-3 flex items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-card transition-transform hover:-translate-y-0.5"
+          >
+            <span>
+              <span className="block font-display text-sm font-extrabold">Customize it yourself</span>
+              <span className="block text-xs text-card/60">Add your photo or text and see it live in 3D</span>
+            </span>
+            <Sparkles className="size-5 shrink-0 text-peel transition-transform group-hover:rotate-12" aria-hidden />
+          </Link>
+        )}
 
         {/* Applicable Offers Card */}
         <div className="mt-7 rounded-2xl border-2 border-ink bg-card p-5 shadow-sticker-sm">

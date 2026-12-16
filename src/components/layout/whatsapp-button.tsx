@@ -15,6 +15,7 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with STICKSTORE on WhatsApp"
+      data-wa-float
       className="group fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full border-2 border-ink bg-[#25D366] p-3.5 text-white shadow-sticker transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 md:bottom-6 md:right-6"
     >
       <WhatsAppIcon className="size-7" />

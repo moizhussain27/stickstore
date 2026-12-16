@@ -80,6 +80,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                         {item.freeQuantity > 0 && <Pill tone="peel">+{item.freeQuantity} free</Pill>}
                         {item.customization && <Pill tone="ink">Custom artwork</Pill>}
                       </p>
+                      <StudioDesigns customization={item.customization} />
                     </div>
                     <p className="font-mono font-semibold">{formatPrice(item.lineTotal)}</p>
                   </li>
@@ -156,5 +157,30 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
         </div>
       </div>
     </>
+  );
+}
+
+type StudioDesign = { quantity?: number; lines?: unknown; needs_artwork?: boolean };
+
+/** Design choices a customer made in the Studio (text only — photos arrive on WhatsApp). */
+function StudioDesigns({ customization }: { customization: Record<string, unknown> | null }) {
+  const designs = Array.isArray(customization?.designs) ? (customization.designs as StudioDesign[]) : [];
+  if (!designs.length) return null;
+  return (
+    <div className="mt-3 space-y-2">
+      {designs.map((d, i) => (
+        <div key={i} className="rounded-xl border border-line bg-paper px-3 py-2 text-xs">
+          <p className="mb-1 font-display font-bold">
+            Studio design {designs.length > 1 ? i + 1 : ""} · qty {d.quantity ?? 1}
+            {d.needs_artwork ? <span className="ml-2 text-peel">waiting for photo on WhatsApp</span> : null}
+          </p>
+          <ul className="space-y-0.5 text-ink-soft">
+            {(Array.isArray(d.lines) ? (d.lines as unknown[]) : []).map((l, j) => (
+              <li key={j}>{String(l)}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }

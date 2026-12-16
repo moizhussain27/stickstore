@@ -120,7 +120,7 @@ async function OrderReceipt({
   const totalFreeQty = order.order_items.reduce((s, i) => s + i.free_quantity, 0);
   const hasCustom = order.order_items.some((i) => Boolean(i.customization));
   const waHref = waLink(siteConfig.contact.whatsapp, `Hi STICKSTORE! Sending custom artwork for order ${order.order_number}.`);
-  // One-tap confirmation to the store (works even before the automatic WhatsApp API is set up).
+  // One-tap confirmation to the store on WhatsApp.
   const confirmHref = waLink(
     siteConfig.contact.whatsapp,
     `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it.`,

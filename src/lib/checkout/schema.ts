@@ -38,6 +38,15 @@ export const checkoutCustomerSchema = z
 export type CheckoutCustomerInput = z.input<typeof checkoutCustomerSchema>;
 export type CheckoutCustomer = z.output<typeof checkoutCustomerSchema>;
 
+/** A Studio design attached to a bag line. Text only — photos are sent on WhatsApp. */
+export const orderDesignSchema = z.object({
+  lines: z.array(z.string().trim().max(220)).max(24),
+  needsArtwork: z.boolean(),
+  spec: z
+    .record(z.string(), z.unknown())
+    .refine((v) => JSON.stringify(v).length <= 8000, "Design details are too large."),
+});
+
 export const createOrderPayloadSchema = z.object({
   customer: checkoutCustomerSchema,
   items: z
@@ -45,6 +54,7 @@ export const createOrderPayloadSchema = z.object({
       z.object({
         variantId: z.string().min(1).max(120),
         quantity: z.number().int().min(1).max(500),
+        design: orderDesignSchema.optional(),
       }),
     )
     .min(1, "Your bag is empty.")

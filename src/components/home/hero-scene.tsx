@@ -173,8 +173,8 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
                   Shop the collection
                   <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" strokeWidth={2.5} />
                 </ButtonLink>
-                <ButtonLink href="/category/custom-posters" size="lg" variant="outline">
-                  Create a custom poster
+                <ButtonLink href="/customized" size="lg" variant="outline">
+                  Customize your own
                 </ButtonLink>
               </div>
             </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShopCatalog } from "@/components/shop/shop-catalog";
-import { getActivePromotions, getCategories, getProducts } from "@/lib/catalog/queries";
+import { getActivePromotions, getCategories, getProducts, isListed } from "@/lib/catalog/queries";
 
 export const metadata: Metadata = {
   title: "Shop All",
@@ -35,7 +35,7 @@ export default async function ShopPage() {
           </div>
         }
       >
-        <ShopCatalog products={products} categories={categories} promotions={promotions} />
+        <ShopCatalog products={products.filter(isListed)} categories={categories} promotions={promotions} />
       </Suspense>
     </section>
   );

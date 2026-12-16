@@ -223,3 +223,70 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ───────────────────────── Design Studio ───────────────────────── */
+/* Lift the floating WhatsApp button above the studio's mobile action bar. */
+@media (max-width: 1023.98px) {
+  body:has([data-studio-bar]) [data-wa-float] {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+.studio-range {
+  appearance: none;
+  height: 1.5rem;
+  background: transparent;
+  cursor: pointer;
+}
+.studio-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-peel) var(--pct, 50%), rgb(255 255 255 / 0.14) var(--pct, 50%));
+}
+.studio-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+}
+.studio-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-peel);
+}
+.studio-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(230 62 38 / 0.35);
+  transition: transform 0.15s;
+}
+.studio-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(230 62 38 / 0.35);
+}
+.studio-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.studio-range:focus-visible {
+  outline: 2px solid var(--color-peel);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+@keyframes studio-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.studio-pop {
+  animation: studio-pop 0.45s var(--ease-out-quint) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-pop { animation: none; }
+}
