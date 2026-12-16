@@ -21,10 +21,7 @@ export const siteConfig = {
 
 export const mainNav = [
   { label: "Shop All", href: "/shop" },
-  { label: "Custom Posters", href: "/category/custom-posters" },
-  { label: "Keychains", href: "/category/keychains-pvc-cards" },
-  { label: "Stickers", href: "/category/sticker-packs" },
+  { label: "Customized", href: "/customized" },
   { label: "Mix Packs", href: "/category/mix-packs" },
-  { label: "Offers", href: "/#offers" },
   { label: "About", href: "/about" },
 ] as const;

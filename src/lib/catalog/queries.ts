@@ -115,11 +115,17 @@ function seedCatalog() {
 }
 
 // ─── Public API ─────────────────────────────────────────────────────────────
+
+/**
+ * Categories not listed on the storefront. Custom posters are made in /customized instead;
+ * their products stay active because Customized orders use them for pricing.
+ */
+const HIDDEN_CATEGORY_SLUGS = new Set(["custom-posters"]);
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CATALOG_TAG);
-  if (!isSupabaseConfigured) return seedCatalog().categories;
+  if (!isSupabaseConfigured) return seedCatalog().categories.filter((c) => !HIDDEN_CATEGORY_SLUGS.has(c.slug));
 
   const { data, error } = await createPublicClient()
     .from("categories")
@@ -128,15 +134,17 @@ export async function getCategories(): Promise<Category[]> {
     .eq("products.is_active", true)
     .order("sort_order");
   if (error) throw new Error(`getCategories: ${error.message}`);
-  return data.map((c: Row) => ({
-    id: c.id,
-    slug: c.slug,
-    name: c.name,
-    description: c.description,
-    imageUrl: c.image_url,
-    sortOrder: c.sort_order,
-    productCount: c.products?.[0]?.count ?? 0,
-  }));
+  return data
+    .filter((c: Row) => !HIDDEN_CATEGORY_SLUGS.has(c.slug))
+    .map((c: Row) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      description: c.description,
+      imageUrl: c.image_url,
+      sortOrder: c.sort_order,
+      productCount: c.products?.[0]?.count ?? 0,
+    }));
 }
 
 export async function getProducts(): Promise<Product[]> {
@@ -180,12 +188,17 @@ export async function getActivePromotions(): Promise<Promotion[]> {
     }));
 }
 
+/** Products shown in storefront listings (hidden categories are made in /customized instead). */
+export function isListed(p: Product) {
+  return !HIDDEN_CATEGORY_SLUGS.has(p.categorySlug);
+}
+
 export async function getFeaturedProducts(limit = 8) {
-  return (await getProducts()).filter((p) => p.isFeatured).slice(0, limit);
+  return (await getProducts()).filter((p) => p.isFeatured && isListed(p)).slice(0, limit);
 }
 
 export async function getBestsellers(limit = 8) {
-  return (await getProducts()).filter((p) => p.isBestseller).slice(0, limit);
+  return (await getProducts()).filter((p) => p.isBestseller && isListed(p)).slice(0, limit);
 }
 
 export async function getProductsByCategory(slug: string) {

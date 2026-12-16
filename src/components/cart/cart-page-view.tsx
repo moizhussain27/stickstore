@@ -14,6 +14,8 @@ import {
   Truck,
 } from "lucide-react";
 import Image from "next/image";
+import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
+import { itemPayable } from "@/lib/cart/allocate";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
 import { BrandMark } from "@/components/layout/logo";
@@ -152,7 +154,7 @@ export function CartPageView() {
             {items.map((item) => {
               const line = evalByVariant.get(item.variantId);
               const unitPrice = line ? line.unitPrice : item.unitPrice;
-              const payable = line ? line.payableLineTotal : unitPrice !== null ? unitPrice * item.quantity : null;
+              const payable = line ? itemPayable(item, items, line) : unitPrice !== null ? unitPrice * item.quantity : null;
               const lineIssues = issues.filter((i) => i.variantId === item.variantId);
 
               return (
@@ -162,9 +164,7 @@ export function CartPageView() {
                       href={`/product/${item.productSlug}`}
                       className="relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-ink bg-paper-deep"
                     >
-                      {item.imageUrl && (
-                        <Image src={item.imageUrl} alt={item.productName} fill sizes="96px" className="object-cover" />
-                      )}
+                      <BagThumb item={item} sizes="96px" />
                     </Link>
 
                     <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -177,6 +177,7 @@ export function CartPageView() {
                             {item.productName}
                           </Link>
                           <p className="mt-0.5 text-xs font-medium text-ink-soft sm:text-sm">{item.variantName}</p>
+                          <DesignLines item={item} max={4} />
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {line?.eligibleForOffers ? (
                               <span className="rounded-full bg-peel-soft px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-peel">

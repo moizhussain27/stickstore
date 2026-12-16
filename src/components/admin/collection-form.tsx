@@ -36,6 +36,12 @@ export function CollectionForm({ collection, parents }: { collection?: AdminColl
           <Field label="Description (optional)" htmlFor={`cd-${k}`} className="md:col-span-3">
             <Input id={`cd-${k}`} name="description" maxLength={600} defaultValue={collection?.description ?? ""} />
           </Field>
+          <Field label="Picture link (optional)" htmlFor={`ci-${k}`} className="md:col-span-2" hint="Shown on the homepage “Shop by” tile.">
+            <Input id={`ci-${k}`} name="image_url" maxLength={1000} defaultValue={collection?.imageUrl ?? ""} placeholder="/images/… or your uploaded photo" />
+          </Field>
+          <Field label="Or upload a picture" htmlFor={`cf-${k}`} className="md:col-span-2">
+            <Input id={`cf-${k}`} name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="py-2 file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-3 file:py-1 file:text-xs file:font-bold file:text-card" />
+          </Field>
           <div className="flex items-end pb-2">
             <Checkbox name="is_active" label="Visible in store" defaultChecked={collection?.isActive ?? true} />
           </div>

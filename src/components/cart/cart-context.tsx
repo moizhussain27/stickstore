@@ -12,6 +12,19 @@ import {
 } from "react";
 import type { CartEvaluation } from "@/lib/promotions/engine";
 
+/** A design made in the Studio. The photo itself is sent on WhatsApp; this is what to print. */
+export type CartDesign = {
+  id: string;
+  /** Human-readable choices (shown in the bag and on the order). */
+  lines: string[];
+  /** Small JPEG data URL of the front face, for the bag only (never sent to the server). */
+  preview: string | null;
+  /** The customer still has to send a photo/file on WhatsApp. */
+  needsArtwork: boolean;
+  /** Machine-readable design so the print team can rebuild it exactly. */
+  spec: Record<string, unknown>;
+};
+
 export type CartItem = {
   key: string;
   productId: string;
@@ -23,6 +36,7 @@ export type CartItem = {
   imageUrl: string | null;
   unitPrice: number | null;
   quantity: number;
+  design?: CartDesign;
 };
 
 const STORAGE_KEY = "stickstore_bag_v1";
@@ -149,7 +163,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   const addItem = useCallback((incoming: Omit<CartItem, "key">) => {
-    const key = incoming.variantId || incoming.productId;
+    // Each Studio design is its own bag line; plain products merge by variant.
+    const base = incoming.variantId || incoming.productId;
+    const key = incoming.design ? `${base}::${incoming.design.id}` : base;
     const prev = readStorage();
     const existing = prev.find((i) => i.key === key);
     const next = existing

@@ -5,12 +5,13 @@ import { FeaturedCollage, type ShowcaseProduct } from "@/components/home/feature
 import { FinalCta } from "@/components/home/final-cta";
 import { HeroScene } from "@/components/home/hero-scene";
 import { OffersStack } from "@/components/home/offers-stack";
+import { ShopBy, type ShopByTile } from "@/components/home/shop-by";
 import { offerLabelFor } from "@/components/home/product-rail";
 import { Testimonials } from "@/components/home/testimonials";
 import { WhyUs } from "@/components/home/why-us";
 import { categoryArt, testimonials } from "@/config/home";
 import { categoryFormats } from "@/lib/catalog/formats";
-import { getActivePromotions, getBestsellers, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
+import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
 import { formatPrice, fromPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
 
@@ -23,13 +24,31 @@ import type { Product, Promotion } from "@/types/catalog";
  * page updates automatically when the admin dashboard edits the catalogue later.
  */
 export default async function HomePage() {
-  const [categories, products, featured, bestsellers, promotions] = await Promise.all([
+  const [categories, products, featured, bestsellers, promotions, collections] = await Promise.all([
     getCategories(),
     getProducts(),
     getFeaturedProducts(6),
     getBestsellers(5),
     getActivePromotions(),
+    getCollections(),
   ]);
+
+  const shopBy: ShopByTile[] = collections
+    .filter((c) => !c.parentId)
+    .map((c) => {
+      const children = collections.filter((x) => x.parentId === c.id);
+      const ids = new Set([c, ...children].flatMap((x) => x.productIds));
+      const inTheme = products.filter((p) => ids.has(p.id));
+      return {
+        slug: c.slug,
+        name: c.name,
+        description: c.description,
+        // Only the theme's own picture (set in Admin → Collections); never guess from products.
+        image: c.imageUrl,
+        count: inTheme.length,
+        children: children.map((x) => ({ slug: x.slug, name: x.name })),
+      };
+    });
 
   const panels: JourneyPanel[] = categories.map((c) => {
     const inCategory = products.filter((p) => p.categorySlug === c.slug);
@@ -63,6 +82,7 @@ export default async function HomePage() {
       <HeroScene offerLine={firstOffer ? `Buy ${firstOffer.buy} Get ${firstOffer.free} Free on eligible items` : null} />
       <BrandIntro />
       <CategoryJourney panels={panels} />
+      <ShopBy tiles={shopBy} />
       <OffersStack offers={offers} eligible={eligible} excluded={excluded} />
       <FeaturedCollage products={featured.map((p) => toShowcase(p, promotions))} />
       <BestsellerIndex products={bestsellers.map((p) => toShowcase(p, promotions))} />

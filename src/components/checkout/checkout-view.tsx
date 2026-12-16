@@ -1,6 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
+import { itemPayable } from "@/lib/cart/allocate";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -12,7 +14,6 @@ import {
   Sparkles,
   User,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -84,7 +85,11 @@ export function CheckoutView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer,
-          items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+          items: items.map((i) => ({
+            variantId: i.variantId,
+            quantity: i.quantity,
+            ...(i.design ? { design: { lines: i.design.lines, needsArtwork: i.design.needsArtwork, spec: i.design.spec } } : {}),
+          })),
         }),
       });
       const data = await res.json();
@@ -401,19 +406,18 @@ export function CheckoutView() {
           <ul className="mt-4 divide-y divide-line">
             {items.map((item) => {
               const line = evalByVariant.get(item.variantId);
-              const payable = line?.payableLineTotal ?? null;
+              const payable = line ? itemPayable(item, items, line) : null;
               return (
                 <li key={item.key} className="flex items-center gap-3 py-3 first:pt-0">
                   <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg border border-ink bg-paper-deep">
-                    {item.imageUrl && (
-                      <Image src={item.imageUrl} alt={item.productName} fill sizes="48px" className="object-cover" />
-                    )}
+                    <BagThumb item={item} sizes="48px" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-sm font-extrabold">{item.productName}</p>
                     <p className="truncate text-xs text-ink-soft">
                       {item.variantName} · Qty {item.quantity}
                     </p>
+                    <DesignLines item={item} max={2} />
                   </div>
                   <p className="shrink-0 font-mono text-xs font-bold">
                     {payable !== null ? formatPrice(payable) : "TBD"}

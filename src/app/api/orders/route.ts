@@ -71,6 +71,28 @@ export async function POST(request: Request) {
       total: evaluation.totals.finalTotal,
     };
 
+    // Studio designs, grouped by variant (several designs can share one product variant).
+    const designsByVariant = new Map<string, { quantity: number; lines: string[]; needs_artwork: boolean; spec: Record<string, unknown> }[]>();
+    const plainUnits = new Map<string, number>();
+    for (const item of items) {
+      if (item.design) {
+        const list = designsByVariant.get(item.variantId) ?? [];
+        list.push({ quantity: item.quantity, lines: item.design.lines, needs_artwork: item.design.needsArtwork, spec: item.design.spec });
+        designsByVariant.set(item.variantId, list);
+      } else {
+        plainUnits.set(item.variantId, (plainUnits.get(item.variantId) ?? 0) + item.quantity);
+      }
+    }
+    const customizationFor = (variantId: string, isCustomizable: boolean) => {
+      if (!isCustomizable) return null;
+      const designs = designsByVariant.get(variantId);
+      if (!designs?.length) return { pending_whatsapp_artwork: true };
+      return {
+        pending_whatsapp_artwork: designs.some((d) => d.needs_artwork) || (plainUnits.get(variantId) ?? 0) > 0,
+        designs,
+      };
+    };
+
     const pItems = evaluation.items.map((line) => ({
       product_id: line.productId,
       variant_id: line.variantId,
@@ -81,7 +103,7 @@ export async function POST(request: Request) {
       quantity: line.totalQuantity, // physical units shipped (paid + free)
       free_quantity: line.freeQuantity,
       line_total: line.payableLineTotal,
-      customization: line.isCustomizable ? { pending_whatsapp_artwork: true } : null,
+      customization: customizationFor(line.variantId, line.isCustomizable),
     }));
 
     const admin = createAdminClient();

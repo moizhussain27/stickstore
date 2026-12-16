@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductRail } from "@/components/home/product-rail";
 import { ProductDetail } from "@/components/product/product-detail";
 import { RecentOrderToast } from "@/components/product/recent-order-toast";
-import { getActivePromotions, getProductBySlug, getProducts } from "@/lib/catalog/queries";
+import { getActivePromotions, getProductBySlug, getProducts, isListed } from "@/lib/catalog/queries";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -35,8 +35,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) notFound();
 
   // Prefer same category first, then featured products to fill 4 related cards.
-  const sameCategory = allProducts.filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug);
-  const others = allProducts.filter((p) => p.id !== product.id && p.categorySlug !== product.categorySlug);
+  const listed = allProducts.filter(isListed);
+  const sameCategory = listed.filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug);
+  const others = listed.filter((p) => p.id !== product.id && p.categorySlug !== product.categorySlug);
   const related = [...sameCategory, ...others].slice(0, 4);
 
   return (

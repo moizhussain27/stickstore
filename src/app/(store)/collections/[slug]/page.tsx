@@ -83,7 +83,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
         <div className="rounded-3xl border-2 border-dashed border-line px-6 py-16 text-center">
           <p className="font-display text-xl font-black">New {collection.name} designs are on the way.</p>
           <p className="mt-2 text-sm text-ink-soft">
-            Meanwhile, <Link href="/category/custom-posters" className="font-bold text-peel underline">turn your own photo into a poster</Link>.
+            Meanwhile, <Link href="/customized" className="font-bold text-peel underline">customize your own poster</Link>.
           </p>
         </div>
       ) : (

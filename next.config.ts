@@ -11,6 +11,17 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "6mb" },
   },
   partialPrefetching: true,
+  async redirects() {
+    return [
+      { source: "/studio", destination: "/customized", permanent: false },
+      { source: "/category/custom-posters", destination: "/customized", permanent: false },
+      {
+        source: "/product/:slug(custom-a4-poster|custom-a5-poster|custom-hexagon-poster|custom-wanted-poster)",
+        destination: "/customized?product=:slug",
+        permanent: false,
+      },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: supabaseHostname

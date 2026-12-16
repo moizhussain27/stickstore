@@ -41,10 +41,10 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
         <div className="container-x flex h-16 items-center justify-between gap-4 md:h-[4.75rem]">
           <Logo />
 
-          <nav aria-label="Main" className="hidden xl:block">
+          <nav aria-label="Main" className="hidden lg:block">
             <ul className="flex items-center gap-1">
               {mainNav.map((item) => {
-                const active = item.href !== "/#offers" && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <li key={item.href}>
                     <Link
@@ -127,7 +127,7 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
             <button
               type="button"
               onClick={() => setMenuOpenPath((p) => (p === pathname ? null : pathname))}
-              className="grid size-10 place-items-center rounded-full border-2 border-ink bg-peel text-card transition-transform active:scale-95 xl:hidden md:size-11"
+              className="grid size-10 place-items-center rounded-full border-2 border-ink bg-peel text-card transition-transform active:scale-95 lg:hidden md:size-11"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -142,7 +142,7 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
             <m.nav
               id="mobile-menu"
               aria-label="Mobile"
-              className="absolute inset-x-0 top-full h-[calc(100dvh-4rem)] overflow-y-auto border-t-2 border-ink bg-ink text-card xl:hidden"
+              className="absolute inset-x-0 top-full h-[calc(100dvh-4rem)] overflow-y-auto border-t-2 border-ink bg-ink text-card lg:hidden"
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
