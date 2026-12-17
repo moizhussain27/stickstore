@@ -317,7 +317,7 @@ function drawWanted(ctx: CanvasRenderingContext2D, w: number, h: number, u: numb
   g.addColorStop(1, c.stops[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  grain(ctx, w, h, side.layout === "modern" ? 0.12 : 0.28);
+  grain(ctx, w, h, side.layout === "modern" || side.layout === "grand" ? 0.12 : 0.28);
 
   const fit = (text: string, maxPx: number, family: string, weight = 400, maxW = w - 16 * u) => {
     let px = maxPx;
@@ -334,6 +334,15 @@ function drawWanted(ctx: CanvasRenderingContext2D, w: number, h: number, u: numb
   ctx.textAlign = "center";
   ctx.strokeStyle = c.ink;
   ctx.fillStyle = c.ink;
+
+  if (side.layout === "swords") {
+    drawSwordsPoster(ctx, w, h, u, side, assets, c, { name, crime, reward, top });
+    return;
+  }
+  if (side.layout === "grand") {
+    drawGrandPoster(ctx, w, h, u, side, assets, c, { name, crime, reward, top });
+    return;
+  }
 
   if (side.layout === "modern") {
     const f = assets.fonts;
@@ -460,4 +469,322 @@ function drawWanted(ctx: CanvasRenderingContext2D, w: number, h: number, u: numb
     y += px + 1 * u;
     ctx.fillText(reward, w / 2, y);
   }
+}
+
+/* ───────────────────────── wanted: reference layouts ───────────────────────── */
+
+type WantedColour = { stops: [string, string, string]; ink: string; accent: string };
+type WantedText = { name: string; crime: string; reward: string; top: number };
+
+/** Largest size (≤ maxPx) at which `text`, squeezed horizontally by `sx`, fits `maxW`. */
+function fitSqueezed(ctx: CanvasRenderingContext2D, text: string, font: (px: number) => string, maxPx: number, maxW: number, sx = 1) {
+  let px = maxPx;
+  for (; px > 6; px *= 0.95) {
+    ctx.font = font(px);
+    if (ctx.measureText(text).width * sx <= maxW) break;
+  }
+  return px;
+}
+
+/** Centred text squeezed (sx < 1) or stretched (sx > 1) horizontally — condensed serif look without another font. */
+function squeezedText(ctx: CanvasRenderingContext2D, text: string, cx: number, baseline: number, sx: number, mode: "fill" | "fillStroke" = "fill") {
+  ctx.save();
+  ctx.translate(cx, baseline);
+  ctx.scale(sx, 1);
+  ctx.textAlign = "center";
+  if (mode === "fillStroke") ctx.strokeText(text, 0, 0);
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+/** Small multi-line print, each line fitted to `maxW`. */
+function finePrint(ctx: CanvasRenderingContext2D, lines: string[], cx: number, top: number, maxW: number, px: number, family: string, weight: number, align: "center" | "left" = "center") {
+  // One size for every line (the smallest that lets the longest line fit).
+  const size = Math.min(...lines.map((l) => fitSqueezed(ctx, l, (p) => `${weight} ${p}px ${family}`, px, maxW)));
+  ctx.font = `${weight} ${size}px ${family}`;
+  ctx.textAlign = align;
+  let y = top;
+  for (const l of lines) {
+    ctx.fillText(l, cx, y + size);
+    y += size * 1.35;
+  }
+}
+
+/** One cavalry sabre: curved white blade, brown grip, gold guard and knuckle bow. */
+function sabre(ctx: CanvasRenderingContext2D, w: number, h: number, u: number, flip: boolean) {
+  const X = (x: number) => (flip ? w - x * w : x * w);
+  const Y = (y: number) => y * h;
+  const guard = { x: X(0.25), y: Y(0.555) };
+  const tip = { x: X(0.975), y: Y(0.07) };
+  const ctrl = { x: X(0.8), y: Y(0.36) }; // scimitar curve: runs across, then hooks up to the tip
+  const pommel = { x: X(0.045), y: Y(0.69) };
+  const outline = "#111111";
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // blade
+  const blade = () => {
+    ctx.beginPath();
+    ctx.moveTo(guard.x, guard.y);
+    ctx.quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y);
+  };
+  blade();
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 6.6 * u;
+  ctx.stroke();
+  blade();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 5.4 * u;
+  ctx.stroke();
+  // dark fuller stripe towards the tip
+  ctx.beginPath();
+  const at = (t: number) => ({
+    x: (1 - t) * (1 - t) * guard.x + 2 * (1 - t) * t * ctrl.x + t * t * tip.x,
+    y: (1 - t) * (1 - t) * guard.y + 2 * (1 - t) * t * ctrl.y + t * t * tip.y,
+  });
+  for (let i = 0; i <= 20; i++) {
+    const t = 0.55 + (0.4 * i) / 20;
+    const p = at(t);
+    const off = 1.6 * u;
+    const py = p.y + off * (flip ? 1 : 1);
+    if (i === 0) ctx.moveTo(p.x, py);
+    else ctx.lineTo(p.x, py);
+  }
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1.9 * u;
+  ctx.stroke();
+  // grip
+  ctx.beginPath();
+  ctx.moveTo(guard.x, guard.y);
+  ctx.lineTo(pommel.x, pommel.y);
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 5.2 * u;
+  ctx.stroke();
+  ctx.strokeStyle = "#7a3f1f";
+  ctx.lineWidth = 4 * u;
+  ctx.stroke();
+  // grip wraps
+  ctx.strokeStyle = "#3d1d0c";
+  ctx.lineWidth = 0.45 * u;
+  for (let i = 1; i < 9; i++) {
+    const t = i / 9;
+    const x = guard.x + (pommel.x - guard.x) * t;
+    const y = guard.y + (pommel.y - guard.y) * t;
+    ctx.beginPath();
+    ctx.moveTo(x - 1.6 * u, y - 1.2 * u);
+    ctx.lineTo(x + 1.6 * u, y + 1.2 * u);
+    ctx.stroke();
+  }
+  const gold = "#c9a646";
+  // knuckle bow (D-guard)
+  ctx.beginPath();
+  ctx.moveTo(guard.x + (flip ? -1 : 1) * 1.5 * u, guard.y + 2 * u);
+  ctx.bezierCurveTo(X(0.31), Y(0.7), X(0.17), Y(0.8), pommel.x + (flip ? 1 : -1) * 0.5 * u, pommel.y + 2 * u);
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 3.4 * u;
+  ctx.stroke();
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 2.3 * u;
+  ctx.stroke();
+  // guard disc
+  ctx.beginPath();
+  ctx.ellipse(guard.x, guard.y, 3.6 * u, 6.2 * u, (flip ? 1 : -1) * 0.75, 0, Math.PI * 2);
+  ctx.fillStyle = gold;
+  ctx.fill();
+  ctx.lineWidth = 0.7 * u;
+  ctx.strokeStyle = outline;
+  ctx.stroke();
+  // pommel cap
+  ctx.beginPath();
+  ctx.ellipse(pommel.x, pommel.y, 2.6 * u, 1.9 * u, (flip ? -1 : 1) * 0.6, 0, Math.PI * 2);
+  ctx.fillStyle = gold;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function crown(ctx: CanvasRenderingContext2D, cx: number, base: number, s: number, fill: string) {
+  const hw = s * 0.55;
+  ctx.beginPath();
+  ctx.moveTo(cx - hw, base);
+  ctx.lineTo(cx - hw, base - s * 0.62);
+  ctx.lineTo(cx - hw * 0.45, base - s * 0.3);
+  ctx.lineTo(cx, base - s * 0.78);
+  ctx.lineTo(cx + hw * 0.45, base - s * 0.3);
+  ctx.lineTo(cx + hw, base - s * 0.62);
+  ctx.lineTo(cx + hw, base);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = s * 0.035;
+  ctx.stroke();
+  for (const [x, y] of [
+    [cx - hw, base - s * 0.62],
+    [cx, base - s * 0.78],
+    [cx + hw, base - s * 0.62],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x, y - s * 0.07, s * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  // band
+  ctx.fillRect(cx - hw * 1.05, base + s * 0.07, hw * 2.1, s * 0.09);
+  ctx.strokeRect(cx - hw * 1.05, base + s * 0.07, hw * 2.1, s * 0.09);
+}
+
+/** "Crossed Swords": red REWARD, sabres behind an oval photo, three crowns, spaced name, fine print. */
+function drawSwordsPoster(ctx: CanvasRenderingContext2D, w: number, h: number, u: number, side: SideDesign, assets: RenderAssets, c: WantedColour, t: WantedText) {
+  const pf = assets.fonts.playfair;
+  sabre(ctx, w, h, u, false);
+  sabre(ctx, w, h, u, true);
+
+  // oval photo
+  const cx = w / 2;
+  const cy = h * 0.368 + t.top * 0.5;
+  const rx = w * 0.395;
+  const ry = h * 0.168;
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.clip();
+  drawPhotoOrPlaceholder(ctx, { x: cx - rx, y: cy - ry, w: rx * 2, h: ry * 2 }, side, assets, u);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 0.9 * u;
+  ctx.stroke();
+
+  // REWARD
+  const sx = 0.62;
+  const px = fitSqueezed(ctx, "REWARD", (p) => `900 ${p}px ${pf}`, 34 * u, w * 0.7, sx);
+  ctx.font = `900 ${px}px ${pf}`;
+  ctx.fillStyle = c.accent;
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 0.8 * u;
+  squeezedText(ctx, "REWARD", w / 2, t.top + 3 * u + px * 0.76, sx, "fillStroke");
+
+  // crowns
+  const cs = 10.5 * u;
+  for (const dx of [-0.15, 0, 0.15]) crown(ctx, w / 2 + dx * w, h * 0.735, cs, "#c9a646");
+
+  // name, letter-spaced
+  ctx.fillStyle = c.ink;
+  const nameSize = fitSqueezed(ctx, t.name.split("").join("  "), (p) => `900 ${p}px ${pf}`, 19 * u, w * 0.86);
+  ctx.font = `900 ${nameSize}px ${pf}`;
+  spacedText(ctx, t.name, w / 2, h * 0.875, nameSize * 0.32);
+
+  // fine print (bottom right)
+  ctx.fillStyle = c.ink;
+  const issuer = side.issuer.trim().toUpperCase() || "STICKSTORE";
+  finePrint(
+    ctx,
+    [
+      `BOUNTY ISSUED BY ${issuer}.${t.reward ? ` REWARD: ${t.reward}.` : ""}`,
+      t.crime ? `WANTED FOR ${t.crime}. PRESENT PROOF OF IDENTITY TO CLAIM.` : "TO CLAIM THE REWARD, PRESENT PROOF OF IDENTITY.",
+      "SUBJECT MAY BE DELIVERED EITHER DEAD OR ALIVE.",
+      "FOR MORE INFORMATION, CONTACT US ON WHATSAPP.",
+    ],
+    w * 0.765,
+    h * 0.912,
+    w * 0.44,
+    1.75 * u,
+    pf,
+    700,
+  );
+}
+
+/** Curly bracket ornament beside the name block. */
+function flourish(ctx: CanvasRenderingContext2D, x: number, top: number, bottom: number, u: number, flip: boolean) {
+  const d = flip ? -1 : 1;
+  const mid = (top + bottom) / 2;
+  ctx.save();
+  ctx.lineWidth = 0.55 * u;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  // top curl
+  ctx.arc(x + d * 1.6 * u, top + 1.6 * u, 1.6 * u, Math.PI * (flip ? 0 : 1), Math.PI * (flip ? 2.2 : 3.2), flip);
+  ctx.moveTo(x, top + 1.6 * u);
+  ctx.bezierCurveTo(x - d * 0.2 * u, top + 8 * u, x + d * 2.2 * u, mid - 9 * u, x + d * 1.2 * u, mid - 3 * u);
+  ctx.bezierCurveTo(x + d * 0.6 * u, mid - 1 * u, x - d * 1.2 * u, mid, x - d * 2.4 * u, mid);
+  ctx.moveTo(x - d * 2.4 * u, mid);
+  ctx.bezierCurveTo(x - d * 1.2 * u, mid, x + d * 0.6 * u, mid + 1 * u, x + d * 1.2 * u, mid + 3 * u);
+  ctx.bezierCurveTo(x + d * 2.2 * u, mid + 9 * u, x - d * 0.2 * u, bottom - 8 * u, x, bottom - 1.6 * u);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + d * 1.6 * u, bottom - 1.6 * u, 1.6 * u, Math.PI * (flip ? 0 : 1), Math.PI * (flip ? -0.2 : -0.8), !flip);
+  ctx.stroke();
+  // small inner curls
+  for (const y of [top + 11 * u, bottom - 11 * u]) {
+    ctx.beginPath();
+    ctx.arc(x + d * 1.9 * u, y, 0.9 * u, 0, Math.PI * 1.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** "Dead or Alive": huge WANTED, rectangular photo, condensed name, bounty, ornaments, issuer. */
+function drawGrandPoster(ctx: CanvasRenderingContext2D, w: number, h: number, u: number, side: SideDesign, assets: RenderAssets, c: WantedColour, t: WantedText) {
+  const pf = assets.fonts.playfair;
+  ctx.fillStyle = c.ink;
+  ctx.strokeStyle = c.ink;
+
+  // WANTED (wide, heavy serif)
+  let px = fitSqueezed(ctx, "WANTED", (p) => `900 ${p}px ${pf}`, 30 * u, w * 0.92, 1.06);
+  ctx.font = `900 ${px}px ${pf}`;
+  squeezedText(ctx, "WANTED", w / 2, t.top + 2.5 * u + px * 0.78, 1.06);
+
+  // photo
+  const box = { x: w * 0.118, y: h * 0.226, w: w * 0.776, h: h * 0.41 };
+  drawPhotoOrPlaceholder(ctx, box, side, assets, u);
+
+  // DEAD OR ALIVE
+  ctx.fillStyle = c.ink;
+  px = fitSqueezed(ctx, "DEAD OR ALIVE", (p) => `900 ${p}px ${pf}`, 8.6 * u, w * 0.66);
+  ctx.font = `900 ${px}px ${pf}`;
+  ctx.textAlign = "center";
+  ctx.fillText("DEAD OR ALIVE", w / 2, h * 0.695);
+
+  // name (condensed)
+  const sx = 0.66;
+  px = fitSqueezed(ctx, t.name, (p) => `700 ${p}px ${pf}`, 15 * u, w * 0.8, sx);
+  ctx.font = `700 ${px}px ${pf}`;
+  squeezedText(ctx, t.name, w / 2, h * 0.785, sx);
+
+  // bounty
+  const amount = t.reward ? `${t.reward.replace(/^RS\.?\s*/i, "Rs ")}-` : "Rs 1,000,000-";
+  px = fitSqueezed(ctx, amount, (p) => `600 ${p}px ${assets.fonts.caveat}`, 11 * u, w * 0.78);
+  ctx.font = `600 ${px}px ${assets.fonts.caveat}`;
+  ctx.textAlign = "center";
+  ctx.fillText(amount, w / 2, h * 0.852);
+
+  // ornaments
+  flourish(ctx, w * 0.075, h * 0.648, h * 0.89, u, false);
+  flourish(ctx, w * 0.925, h * 0.648, h * 0.89, u, true);
+
+  // fine print (left) + issuer (right)
+  const issuer = side.issuer.trim().toUpperCase() || "STICKSTORE";
+  finePrint(
+    ctx,
+    [
+      t.crime ? `WANTED FOR ${t.crime}` : "THIS POSTER IS A WORK OF FICTION",
+      "ANY RESEMBLANCE TO REAL OUTLAWS IS PURELY FOR FUN",
+      `PRINTED BY STICKSTORE · REWARD PAYABLE ON CAPTURE`,
+    ],
+    w * 0.12,
+    h * 0.905,
+    w * 0.5,
+    2.6 * u,
+    assets.fonts.bebas,
+    400,
+    "left",
+  );
+  px = fitSqueezed(ctx, issuer, (p) => `900 ${p}px ${pf}`, 9 * u, w * 0.32);
+  ctx.font = `900 ${px}px ${pf}`;
+  ctx.textAlign = "right";
+  ctx.fillText(issuer, w * 0.92, h * 0.962);
 }
