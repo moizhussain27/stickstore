@@ -20,6 +20,7 @@ import {
   TEMPLATE_LABELS,
   TEXT_LIMITS,
   TYPE_EFFECTS,
+  WANTED_ISSUER_LAYOUTS,
   WANTED_LAYOUTS,
   type FontKey,
   type StudioCategory,
@@ -166,7 +167,12 @@ export function Studio({ products }: { products: StudioProduct[] }) {
           "inter",
           ...sides.flatMap((s): FontKey[] => {
             const sd = design.sides[s];
-            if (sd.template === "wanted") return sd.layout === "modern" ? ["bebas"] : ["rye", "playfair"];
+            if (sd.template === "wanted") {
+              if (sd.layout === "modern") return ["bebas"];
+              if (sd.layout === "swords") return ["playfair"];
+              if (sd.layout === "grand") return ["playfair", "caveat", "bebas"];
+              return ["rye", "playfair"];
+            }
             if (sd.template === "quote") return [sd.font, "playfair"];
             return sd.text1.trim() ? [sd.font] : [];
           }),
@@ -182,7 +188,7 @@ export function Studio({ products }: { products: StudioProduct[] }) {
         const f = FONT_OPTIONS[k];
         const loads = [document.fonts.load(`${f.style ?? "normal"} ${f.weight} 40px ${fams[k]}`, "Aa")];
         if (k === "montserrat") loads.push(document.fonts.load(`800 40px ${fams[k]}`, "Aa"));
-        if (k === "playfair") loads.push(document.fonts.load(`700 40px ${fams[k]}`, "Aa"));
+        if (k === "playfair") loads.push(document.fonts.load(`700 40px ${fams[k]}`, "Aa"), document.fonts.load(`900 40px ${fams[k]}`, "Aa"));
         return loads;
       }),
     )
@@ -976,7 +982,13 @@ function DesignControls({
       {t === "wanted" && (
         <div>
           <FieldLabel>Layout</FieldLabel>
-          <Segmented label="Poster layout" size="sm" value={side.layout} onChange={(layout) => update({ layout })} options={WANTED_LAYOUTS.map((l) => ({ value: l.id, label: l.label }))} />
+          <Segmented
+            label="Poster layout"
+            size="sm"
+            value={side.layout}
+            onChange={(layout) => update({ layout, bg: WANTED_LAYOUTS.find((l) => l.id === layout)?.bg ?? side.bg })}
+            options={WANTED_LAYOUTS.map((l) => ({ value: l.id, label: l.label }))}
+          />
         </div>
       )}
 
@@ -1021,6 +1033,9 @@ function TextFields({ side, update }: { side: SideDesign; update: (patch: Partia
       <TextField label="Name" value={side.text1} max={28} placeholder="e.g. Hamza 'The Snacker'" onChange={(text1) => update({ text1 })} />
       <TextField label="Wanted for (optional)" value={side.text3} max={TEXT_LIMITS.text3} placeholder="e.g. stealing fries" onChange={(text3) => update({ text3 })} />
       <TextField label="Reward" value={side.text2} max={24} placeholder="Rs 1,000,000" onChange={(text2) => update({ text2 })} />
+      {WANTED_ISSUER_LAYOUTS.includes(side.layout) && (
+        <TextField label="Issued by" value={side.issuer} max={TEXT_LIMITS.issuer} placeholder="e.g. STICKSTORE" onChange={(issuer) => update({ issuer })} />
+      )}
     </>
   );
 }

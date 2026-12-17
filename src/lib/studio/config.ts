@@ -98,6 +98,8 @@ export const BACKGROUNDS: Record<string, Background> = {
   "w-midnight": { id: "w-midnight", label: "Black & gold", swatch: "radial-gradient(#2a2d36,#07080a)", dark: true },
   "w-ocean": { id: "w-ocean", label: "Steel blue", swatch: "radial-gradient(#cfe0e6,#5d8394)", dark: false },
   "w-olive": { id: "w-olive", label: "Army green", swatch: "radial-gradient(#cfd3a8,#62673a)", dark: false },
+  "w-stone": { id: "w-stone", label: "Stone paper", swatch: "radial-gradient(#ddd3c2,#b3a68e)", dark: false },
+  "w-sand": { id: "w-sand", label: "Sand", swatch: "#e4d4ba", dark: false },
 };
 
 /** Paper gradient (centre → mid → edge) and ink for each wanted colour. */
@@ -108,20 +110,27 @@ export const WANTED_COLOURS: Record<string, { stops: [string, string, string]; i
   "w-midnight": { stops: ["#2a2d36", "#16181d", "#07080a"], ink: "#e0b956", accent: "#f3e7cf" },
   "w-ocean": { stops: ["#cfe0e6", "#a9c6d1", "#5d8394"], ink: "#0f2a36", accent: "#8a2a17" },
   "w-olive": { stops: ["#cfd3a8", "#a9ae74", "#62673a"], ink: "#252811", accent: "#7a2414" },
+  "w-stone": { stops: ["#dad0be", "#cec3ae", "#b4a790"], ink: "#141414", accent: "#a6191e" },
+  "w-sand": { stops: ["#e6d7bf", "#e2d2b7", "#d6c4a6"], ink: "#3b2a22", accent: "#3b2a22" },
 };
 
-export type WantedLayout = "classic" | "bounty" | "modern";
-export const WANTED_LAYOUTS: { id: WantedLayout; label: string }[] = [
-  { id: "classic", label: "Classic" },
-  { id: "bounty", label: "Bounty" },
-  { id: "modern", label: "Modern" },
+export type WantedLayout = "classic" | "swords" | "grand" | "bounty" | "modern";
+export const WANTED_LAYOUTS: { id: WantedLayout; label: string; /** Paper colour picked when switching to this layout. */ bg: string }[] = [
+  { id: "classic", label: "Classic", bg: "w-parchment" },
+  { id: "swords", label: "Crossed Swords", bg: "w-stone" },
+  { id: "grand", label: "Dead or Alive", bg: "w-sand" },
+  { id: "bounty", label: "Bounty", bg: "w-parchment" },
+  { id: "modern", label: "Modern", bg: "w-midnight" },
 ];
+
+/** Layouts that print an "issued by" line. */
+export const WANTED_ISSUER_LAYOUTS: WantedLayout[] = ["swords", "grand"];
 
 export const TEMPLATE_BACKGROUNDS: Record<TemplateId, string[]> = {
   photo: ["paper", "ink", "cream", "peel"],
   quote: ["paper", "ink", "cream", "peel", "forest", "navy", "sunset", "lilac"],
   type: ["ink", "paper", "peel", "cream", "navy", "forest", "sunset", "lilac"],
-  wanted: ["w-parchment", "w-aged", "w-crimson", "w-midnight", "w-ocean", "w-olive"],
+  wanted: ["w-parchment", "w-stone", "w-sand", "w-aged", "w-crimson", "w-midnight", "w-ocean", "w-olive"],
 };
 
 export type Ink = { id: string; label: string; color: string };
@@ -157,4 +166,4 @@ export const UPLOAD_ACCEPT = ".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jp
 
 /* ───────────── Text limits (also enforced on the server) ───────────── */
 
-export const TEXT_LIMITS = { text1: 160, text2: 90, text3: 60, notes: 400 } as const;
+export const TEXT_LIMITS = { text1: 160, text2: 90, text3: 60, issuer: 24, notes: 400 } as const;

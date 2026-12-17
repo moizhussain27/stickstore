@@ -7,7 +7,7 @@ import type { FontKey } from "@/lib/studio/config";
  * (the studio asks for it with document.fonts.load).
  */
 const bebas = Bebas_Neue({ subsets: ["latin"], weight: "400", display: "swap", preload: false });
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "700"], style: ["normal", "italic"], display: "swap", preload: false });
+const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "700", "900"], style: ["normal", "italic"], display: "swap", preload: false });
 const caveat = Caveat({ subsets: ["latin"], weight: ["600"], display: "swap", preload: false });
 const rye = Rye({ subsets: ["latin"], weight: "400", display: "swap", preload: false });
 
