@@ -8,6 +8,7 @@ import {
   TEMPLATE_FONTS,
   TEMPLATE_LABELS,
   TYPE_EFFECTS,
+  WANTED_ISSUER_LAYOUTS,
   WANTED_LAYOUTS,
   type FontKey,
   type PhotoFilter,
@@ -33,6 +34,8 @@ export type SideDesign = {
   effect: TypeEffect;
   /** Wanted poster only. */
   layout: WantedLayout;
+  /** Wanted poster "issued by" line (Crossed Swords / Dead or Alive layouts). */
+  issuer: string;
   text1: string;
   text2: string;
   text3: string;
@@ -69,6 +72,7 @@ export function defaultSide(template: TemplateId): SideDesign {
     align: "center",
     effect: template === "type" ? "shadow" : "solid",
     layout: "classic",
+    issuer: "STICKSTORE",
     ...DEFAULT_TEXT[template],
     photo: { fit: "cover", zoom: 1, x: 0, y: 0, filter: template === "wanted" ? "warm" : "none" },
   };
@@ -148,6 +152,7 @@ export function designSummary(
     lines.push(`${p}${bits.join(" · ")}`);
     if (s.text1.trim()) lines.push(`${p}${s.template === "wanted" ? "Name" : s.template === "photo" ? "Caption" : "Text"}: “${s.text1.trim()}”`);
     if (s.text2.trim()) lines.push(`${p}${s.template === "wanted" ? "Reward" : s.template === "quote" ? "Author" : "Line 2"}: “${s.text2.trim()}”`);
+    if (s.template === "wanted" && WANTED_ISSUER_LAYOUTS.includes(s.layout) && s.issuer.trim()) lines.push(`${p}Issued by: “${s.issuer.trim()}”`);
     if (s.text3.trim()) lines.push(`${p}${s.template === "wanted" ? "Wanted for" : "Line 3"}: “${s.text3.trim()}”`);
     if (templateUsesPhoto(s.template)) {
       const a = artwork[sideId];
