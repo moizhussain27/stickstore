@@ -3,16 +3,13 @@ import {
   defaultInkFor,
   FONT_OPTIONS,
   INKS,
-  ISLAMIC_PATTERNS,
   PRINT_SHAPES,
   TEMPLATE_BACKGROUNDS,
   TEMPLATE_FONTS,
   TEMPLATE_LABELS,
-  TYPE_EFFECTS,
   type FontKey,
   type PhotoFilter,
   type TemplateId,
-  type TypeEffect,
 } from "./config";
 
 export type SideId = "front" | "back";
@@ -28,8 +25,6 @@ export type SideDesign = {
   ink: string;
   font: FontKey;
   align: Align;
-  effect: TypeEffect;
-  pattern: string;
   text1: string;
   text2: string;
   text3: string;
@@ -51,10 +46,6 @@ export type ArtworkInfo = { name: string; type: string; size: number; previewabl
 
 const DEFAULT_TEXT: Record<TemplateId, Pick<SideDesign, "text1" | "text2" | "text3">> = {
   photo: { text1: "", text2: "", text3: "" },
-  quote: { text1: "Stay hungry, stay humble.", text2: "", text3: "" },
-  type: { text1: "AYESHA", text2: "", text3: "" },
-  islamic: { text1: "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", text2: "In the name of Allah, the Most Gracious, the Most Merciful", text3: "" },
-  aesthetic: { text1: "soft days", text2: "", text3: "" },
   wanted: { text1: "", text2: "Rs 1,000,000", text3: "" },
 };
 
@@ -63,11 +54,9 @@ export function defaultSide(template: TemplateId): SideDesign {
   return {
     template,
     bg,
-    ink: defaultInkFor(bg, template),
+    ink: defaultInkFor(bg),
     font: TEMPLATE_FONTS[template][0],
     align: "center",
-    effect: template === "type" ? "shadow" : "solid",
-    pattern: template === "islamic" ? "star" : "none",
     ...DEFAULT_TEXT[template],
     photo: { fit: "cover", zoom: 1, x: 0, y: 0, filter: template === "wanted" ? "warm" : "none" },
   };
@@ -100,9 +89,9 @@ export function templateNeedsPhoto(t: TemplateId) {
   return t === "photo" || t === "wanted";
 }
 
-/** Styles that show a photo (required or optional). */
+/** Styles that show a photo. */
 export function templateUsesPhoto(t: TemplateId) {
-  return templateNeedsPhoto(t) || t === "aesthetic";
+  return templateNeedsPhoto(t);
 }
 
 /** Problems that block adding to the bag. Empty array = ready. */
@@ -117,9 +106,6 @@ export function validateDesign(
     const where = sidesFor(design.productSlug).length > 1 ? ` (${sideId})` : "";
     if (templateNeedsPhoto(side.template) && !artwork[sideId] && !sendLater[sideId]) {
       errors.push(`Add a photo${where}, or tick "I'll send it on WhatsApp".`);
-    }
-    if ((side.template === "quote" || side.template === "type" || side.template === "islamic") && !side.text1.trim()) {
-      errors.push(`Type your ${side.template === "quote" ? "quote" : side.template === "islamic" ? "Arabic text" : "text"}${where}.`);
     }
     if (side.template === "wanted" && !side.text1.trim()) errors.push("Type the name for the wanted poster.");
   }
@@ -142,11 +128,9 @@ export function designSummary(
     const bits = [TEMPLATE_LABELS[s.template]];
     if (s.template !== "wanted") bits.push(BACKGROUNDS[s.bg]?.label ?? s.bg);
     if (s.template !== "photo" || s.text1) bits.push(`${FONT_OPTIONS[s.font]?.label ?? s.font} font`, `${INKS[s.ink]?.label ?? s.ink} text`);
-    if (s.template === "type") bits.push(TYPE_EFFECTS.find((e) => e.id === s.effect)?.label ?? s.effect);
-    if (s.template === "islamic") bits.push(ISLAMIC_PATTERNS.find((x) => x.id === s.pattern)?.label ?? s.pattern);
     lines.push(`${p}${bits.join(" · ")}`);
-    if (s.text1.trim()) lines.push(`${p}${s.template === "wanted" ? "Name" : "Text"}: “${s.text1.trim()}”`);
-    if (s.text2.trim()) lines.push(`${p}${s.template === "wanted" ? "Reward" : s.template === "quote" ? "Author" : "Line 2"}: “${s.text2.trim()}”`);
+    if (s.text1.trim()) lines.push(`${p}${s.template === "wanted" ? "Name" : "Caption"}: “${s.text1.trim()}”`);
+    if (s.text2.trim()) lines.push(`${p}${s.template === "wanted" ? "Reward" : "Line 2"}: “${s.text2.trim()}”`);
     if (s.text3.trim()) lines.push(`${p}${s.template === "wanted" ? "Wanted for" : "Line 3"}: “${s.text3.trim()}”`);
     if (templateUsesPhoto(s.template)) {
       const a = artwork[sideId];
