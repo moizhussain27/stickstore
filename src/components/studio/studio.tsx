@@ -19,6 +19,8 @@ import {
   TEMPLATE_FONTS,
   TEMPLATE_LABELS,
   TEXT_LIMITS,
+  TYPE_EFFECTS,
+  WANTED_LAYOUTS,
   type FontKey,
   type StudioCategory,
   type TemplateId,
@@ -164,7 +166,8 @@ export function Studio({ products }: { products: StudioProduct[] }) {
           "inter",
           ...sides.flatMap((s): FontKey[] => {
             const sd = design.sides[s];
-            if (sd.template === "wanted") return ["rye", "playfair"];
+            if (sd.template === "wanted") return sd.layout === "modern" ? ["bebas"] : ["rye", "playfair"];
+            if (sd.template === "quote") return [sd.font, "playfair"];
             return sd.text1.trim() ? [sd.font] : [];
           }),
         ]),
@@ -750,7 +753,7 @@ function ShapeGlyph({ kind, active }: { kind: string; active: boolean }) {
         <>
           <rect x="7" y="5" width="14" height="21" rx="2.5" fill="none" stroke={stroke} strokeWidth="1.6" />
           <circle cx="14" cy="8.5" r="1.4" fill="none" stroke={stroke} strokeWidth="1.2" />
-          <path d="M14 7c-3-6 4-6 0 0" fill="none" stroke={stroke} strokeWidth="1.2" />
+          <ellipse cx="14" cy="4.2" rx="2.6" ry="3.4" fill="none" stroke={stroke} strokeWidth="1.2" />
         </>
       ) : (
         <rect x="6" y="3" width="16" height="22" rx="1" fill="none" stroke={stroke} strokeWidth="1.6" />
@@ -861,22 +864,26 @@ function DesignControls({
   longEdgeCm: number;
 }) {
   const t = side.template;
-  const showPhotoAdjust = artwork?.info.previewable;
+  const usesPhoto = templateUsesPhoto(t);
+  const showPhotoAdjust = usesPhoto && artwork?.info.previewable;
   const fonts = TEMPLATE_FONTS[t];
   const bgs = TEMPLATE_BACKGROUNDS[t];
-  const hasCaption = t === "photo" && side.text1.trim() !== "";
+  // Text styling shows for quotes and names, and for a photo once it has a caption.
+  const hasCaption = t === "quote" || t === "type" || (t === "photo" && side.text1.trim() !== "");
   void sideId;
 
   return (
     <>
-      <ArtworkDrop
-        label={t === "wanted" ? "Their photo" : "Your photo"}
-        artwork={artwork}
-        onChange={setArtwork}
-        printLongEdgeCm={longEdgeCm}
-        sendLater={sendLater}
-        onSendLater={setSendLater}
-      />
+      {usesPhoto && (
+        <ArtworkDrop
+          label={t === "wanted" ? "Their photo" : "Your photo"}
+          artwork={artwork}
+          onChange={setArtwork}
+          printLongEdgeCm={longEdgeCm}
+          sendLater={sendLater}
+          onSendLater={setSendLater}
+        />
+      )}
 
       {showPhotoAdjust && (
         <div className="space-y-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
@@ -959,7 +966,23 @@ function DesignControls({
         </div>
       )}
 
-      {bgs.length > 1 && (
+      {t === "type" && (
+        <div>
+          <FieldLabel>Effect</FieldLabel>
+          <Segmented label="Text effect" size="sm" value={side.effect} onChange={(effect) => update({ effect })} options={TYPE_EFFECTS.map((e) => ({ value: e.id, label: e.label }))} />
+        </div>
+      )}
+
+      {t === "wanted" && (
+        <div>
+          <FieldLabel>Layout</FieldLabel>
+          <Segmented label="Poster layout" size="sm" value={side.layout} onChange={(layout) => update({ layout })} options={WANTED_LAYOUTS.map((l) => ({ value: l.id, label: l.label }))} />
+        </div>
+      )}
+
+      {bgs.length > 1 && t === "wanted" ? (
+        <SwatchPicker label="Poster colour" value={side.bg} options={bgs.map((id) => BACKGROUNDS[id])} onChange={(bg) => update({ bg })} />
+      ) : bgs.length > 1 && (
         <SwatchPicker label="Background" value={side.bg} options={bgs.map((id) => BACKGROUNDS[id])} onChange={(bg) => update({ bg, ink: defaultInkFor(bg) })} />
       )}
 
@@ -975,6 +998,23 @@ const INK_CHOICES = ["ink", "white", "peel", "gold", "cream", "brown"];
 function TextFields({ side, update }: { side: SideDesign; update: (patch: Partial<SideDesign>) => void }) {
   if (side.template === "photo") {
     return <TextField label="Caption (optional)" value={side.text1} max={60} placeholder="e.g. Karachi, 2026" onChange={(text1) => update({ text1 })} />;
+  }
+  const fam = cssFontFamilies[side.font];
+  if (side.template === "quote") {
+    return (
+      <>
+        <TextField label="Your quote" value={side.text1} max={TEXT_LIMITS.text1} multiline placeholder="Type the words you want on it" onChange={(text1) => update({ text1 })} fontFamily={fam} />
+        <TextField label="Author (optional)" value={side.text2} max={50} placeholder="e.g. Allama Iqbal" onChange={(text2) => update({ text2 })} />
+      </>
+    );
+  }
+  if (side.template === "type") {
+    return (
+      <>
+        <TextField label="Name or text" value={side.text1} max={40} placeholder="A name, a word, a vibe" onChange={(text1) => update({ text1 })} fontFamily={fam} />
+        <TextField label="Small line (optional)" value={side.text2} max={40} placeholder="e.g. EST. 2004" onChange={(text2) => update({ text2 })} />
+      </>
+    );
   }
   return (
     <>

@@ -7,9 +7,13 @@ import {
   TEMPLATE_BACKGROUNDS,
   TEMPLATE_FONTS,
   TEMPLATE_LABELS,
+  TYPE_EFFECTS,
+  WANTED_LAYOUTS,
   type FontKey,
   type PhotoFilter,
   type TemplateId,
+  type TypeEffect,
+  type WantedLayout,
 } from "./config";
 
 export type SideId = "front" | "back";
@@ -25,6 +29,10 @@ export type SideDesign = {
   ink: string;
   font: FontKey;
   align: Align;
+  /** Name / Text style only. */
+  effect: TypeEffect;
+  /** Wanted poster only. */
+  layout: WantedLayout;
   text1: string;
   text2: string;
   text3: string;
@@ -46,6 +54,8 @@ export type ArtworkInfo = { name: string; type: string; size: number; previewabl
 
 const DEFAULT_TEXT: Record<TemplateId, Pick<SideDesign, "text1" | "text2" | "text3">> = {
   photo: { text1: "", text2: "", text3: "" },
+  quote: { text1: "Stay hungry, stay humble.", text2: "", text3: "" },
+  type: { text1: "AYESHA", text2: "", text3: "" },
   wanted: { text1: "", text2: "Rs 1,000,000", text3: "" },
 };
 
@@ -57,6 +67,8 @@ export function defaultSide(template: TemplateId): SideDesign {
     ink: defaultInkFor(bg),
     font: TEMPLATE_FONTS[template][0],
     align: "center",
+    effect: template === "type" ? "shadow" : "solid",
+    layout: "classic",
     ...DEFAULT_TEXT[template],
     photo: { fit: "cover", zoom: 1, x: 0, y: 0, filter: template === "wanted" ? "warm" : "none" },
   };
@@ -107,6 +119,9 @@ export function validateDesign(
     if (templateNeedsPhoto(side.template) && !artwork[sideId] && !sendLater[sideId]) {
       errors.push(`Add a photo${where}, or tick "I'll send it on WhatsApp".`);
     }
+    if ((side.template === "quote" || side.template === "type") && !side.text1.trim()) {
+      errors.push(`Type your ${side.template === "quote" ? "quote" : "name or text"}${where}.`);
+    }
     if (side.template === "wanted" && !side.text1.trim()) errors.push("Type the name for the wanted poster.");
   }
   return errors;
@@ -126,11 +141,13 @@ export function designSummary(
     const s = design.sides[sideId];
     const p = sides.length > 1 ? `${sideId === "front" ? "Front" : "Back"} · ` : "";
     const bits = [TEMPLATE_LABELS[s.template]];
-    if (s.template !== "wanted") bits.push(BACKGROUNDS[s.bg]?.label ?? s.bg);
-    if (s.template !== "photo" || s.text1) bits.push(`${FONT_OPTIONS[s.font]?.label ?? s.font} font`, `${INKS[s.ink]?.label ?? s.ink} text`);
+    bits.push(BACKGROUNDS[s.bg]?.label ?? s.bg);
+    if (s.template === "wanted") bits.push(`${WANTED_LAYOUTS.find((l) => l.id === s.layout)?.label ?? s.layout} layout`);
+    if (s.template !== "wanted" && (s.template !== "photo" || s.text1)) bits.push(`${FONT_OPTIONS[s.font]?.label ?? s.font} font`, `${INKS[s.ink]?.label ?? s.ink} text`);
+    if (s.template === "type") bits.push(TYPE_EFFECTS.find((e) => e.id === s.effect)?.label ?? s.effect);
     lines.push(`${p}${bits.join(" · ")}`);
-    if (s.text1.trim()) lines.push(`${p}${s.template === "wanted" ? "Name" : "Caption"}: “${s.text1.trim()}”`);
-    if (s.text2.trim()) lines.push(`${p}${s.template === "wanted" ? "Reward" : "Line 2"}: “${s.text2.trim()}”`);
+    if (s.text1.trim()) lines.push(`${p}${s.template === "wanted" ? "Name" : s.template === "photo" ? "Caption" : "Text"}: “${s.text1.trim()}”`);
+    if (s.text2.trim()) lines.push(`${p}${s.template === "wanted" ? "Reward" : s.template === "quote" ? "Author" : "Line 2"}: “${s.text2.trim()}”`);
     if (s.text3.trim()) lines.push(`${p}${s.template === "wanted" ? "Wanted for" : "Line 3"}: “${s.text3.trim()}”`);
     if (templateUsesPhoto(s.template)) {
       const a = artwork[sideId];
