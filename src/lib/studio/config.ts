@@ -7,7 +7,7 @@
  * to add a printable product, add its shape to PRINT_SHAPES and list its slug in a category.
  */
 
-export type TemplateId = "photo" | "wanted";
+export type TemplateId = "photo" | "quote" | "type" | "wanted";
 export type FontKey = "montserrat" | "inter" | "bebas" | "playfair" | "playfairItalic" | "caveat" | "rye";
 
 export type ShapeKind = "sheet" | "hexagon" | "card";
@@ -44,13 +44,16 @@ export type StudioCategory = {
 };
 
 export const STUDIO_CATEGORIES: StudioCategory[] = [
-  { id: "photo", name: "Photo Prints", hint: "Your photo, printed sharp", products: ["custom-a4-poster", "custom-a5-poster", "custom-hexagon-poster", "keychain-pvc-card"], templates: ["photo"] },
+  { id: "photo", name: "Photo Prints", hint: "Your photo, printed sharp", products: ["custom-a4-poster", "custom-a5-poster", "custom-hexagon-poster"], templates: ["photo"] },
   { id: "wanted", name: "Wanted Poster", hint: "Put a friend on the list", products: ["custom-wanted-poster"], templates: ["wanted"] },
-  { id: "gifts", name: "Keychain Gifts", hint: "Two sides, one keepsake", products: ["keychain-pvc-card"], templates: ["photo"] },
+  // Names, text and quotes are keychain-only.
+  { id: "gifts", name: "Keychains", hint: "Photo, name or quote", products: ["keychain-pvc-card"], templates: ["photo", "type", "quote"] },
 ];
 
 export const TEMPLATE_LABELS: Record<TemplateId, string> = {
   photo: "Photo",
+  quote: "Quote",
+  type: "Name / Text",
   wanted: "Wanted",
 };
 
@@ -70,6 +73,8 @@ export const FONT_OPTIONS: Record<FontKey, FontOption> = {
 
 export const TEMPLATE_FONTS: Record<TemplateId, FontKey[]> = {
   photo: ["montserrat", "playfairItalic", "caveat", "bebas"],
+  quote: ["playfairItalic", "playfair", "caveat", "montserrat"],
+  type: ["montserrat", "bebas", "playfair", "caveat", "rye"],
   wanted: ["rye"],
 };
 
@@ -82,11 +87,41 @@ export const BACKGROUNDS: Record<string, Background> = {
   ink: { id: "ink", label: "Jet black", swatch: "#111111", dark: true },
   cream: { id: "cream", label: "Cream", swatch: "#efe6d2", dark: false },
   peel: { id: "peel", label: "Peel red", swatch: "#e63e26", dark: true },
+  forest: { id: "forest", label: "Forest", swatch: "#13322b", dark: true },
+  navy: { id: "navy", label: "Midnight", swatch: "#121c33", dark: true },
+  sunset: { id: "sunset", label: "Sunset", swatch: "linear-gradient(160deg,#ff8f70,#ffc79a 55%,#f7e8d0)", dark: false },
+  lilac: { id: "lilac", label: "Lilac haze", swatch: "linear-gradient(160deg,#b9a6df,#f1d3e4)", dark: false },
+  // Wanted poster paper colours (drawn by the wanted renderer).
+  "w-parchment": { id: "w-parchment", label: "Parchment", swatch: "radial-gradient(#efdcb2,#a8793f)", dark: false },
+  "w-aged": { id: "w-aged", label: "Old leather", swatch: "radial-gradient(#d9b98a,#6b4423)", dark: false },
+  "w-crimson": { id: "w-crimson", label: "Crimson", swatch: "radial-gradient(#b8322a,#4a0d0b)", dark: true },
+  "w-midnight": { id: "w-midnight", label: "Black & gold", swatch: "radial-gradient(#2a2d36,#07080a)", dark: true },
+  "w-ocean": { id: "w-ocean", label: "Steel blue", swatch: "radial-gradient(#cfe0e6,#5d8394)", dark: false },
+  "w-olive": { id: "w-olive", label: "Army green", swatch: "radial-gradient(#cfd3a8,#62673a)", dark: false },
 };
+
+/** Paper gradient (centre → mid → edge) and ink for each wanted colour. */
+export const WANTED_COLOURS: Record<string, { stops: [string, string, string]; ink: string; accent: string }> = {
+  "w-parchment": { stops: ["#efdcb2", "#e0c38d", "#a8793f"], ink: "#3b2412", accent: "#8a2a17" },
+  "w-aged": { stops: ["#d9b98a", "#b88a52", "#6b4423"], ink: "#2a1709", accent: "#5e1b0e" },
+  "w-crimson": { stops: ["#b8322a", "#8f1f1a", "#4a0d0b"], ink: "#f6e7c8", accent: "#ffd27a" },
+  "w-midnight": { stops: ["#2a2d36", "#16181d", "#07080a"], ink: "#e0b956", accent: "#f3e7cf" },
+  "w-ocean": { stops: ["#cfe0e6", "#a9c6d1", "#5d8394"], ink: "#0f2a36", accent: "#8a2a17" },
+  "w-olive": { stops: ["#cfd3a8", "#a9ae74", "#62673a"], ink: "#252811", accent: "#7a2414" },
+};
+
+export type WantedLayout = "classic" | "bounty" | "modern";
+export const WANTED_LAYOUTS: { id: WantedLayout; label: string }[] = [
+  { id: "classic", label: "Classic" },
+  { id: "bounty", label: "Bounty" },
+  { id: "modern", label: "Modern" },
+];
 
 export const TEMPLATE_BACKGROUNDS: Record<TemplateId, string[]> = {
   photo: ["paper", "ink", "cream", "peel"],
-  wanted: ["paper"],
+  quote: ["paper", "ink", "cream", "peel", "forest", "navy", "sunset", "lilac"],
+  type: ["ink", "paper", "peel", "cream", "navy", "forest", "sunset", "lilac"],
+  wanted: ["w-parchment", "w-aged", "w-crimson", "w-midnight", "w-ocean", "w-olive"],
 };
 
 export type Ink = { id: string; label: string; color: string };
@@ -104,6 +139,14 @@ export const INKS: Record<string, Ink> = {
 export function defaultInkFor(bg: string): string {
   return BACKGROUNDS[bg]?.dark ? "white" : "ink";
 }
+
+export type TypeEffect = "solid" | "outline" | "shadow" | "echo";
+export const TYPE_EFFECTS: { id: TypeEffect; label: string }[] = [
+  { id: "solid", label: "Solid" },
+  { id: "outline", label: "Outline" },
+  { id: "shadow", label: "Sticker shadow" },
+  { id: "echo", label: "Echo" },
+];
 
 export type PhotoFilter = "none" | "mono" | "warm";
 

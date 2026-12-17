@@ -158,11 +158,13 @@ function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pi
   const bodyColor = kind === "card" ? "#f2f2f0" : "#f1ede4";
   const glossy = laminated && kind === "card";
   // Matte prints use the cheaper standard shader; only a laminated card needs the clearcoat one.
+  // The key makes a fresh material whenever a face gains or loses its picture: a material built
+  // without a texture never starts showing one later (e.g. a poster's plain back becoming a keychain back).
   const faceMaterial = (map: THREE.Texture | null) =>
     glossy ? (
-      <meshPhysicalMaterial map={map} color={map ? "#ffffff" : bodyColor} roughness={0.28} clearcoat={1} clearcoatRoughness={0.12} />
+      <meshPhysicalMaterial key={`gloss-${map ? "map" : "plain"}`} map={map} color={map ? "#ffffff" : bodyColor} roughness={0.28} clearcoat={1} clearcoatRoughness={0.12} />
     ) : (
-      <meshStandardMaterial map={map} color={map ? "#ffffff" : bodyColor} roughness={kind === "card" ? 0.6 : 0.88} />
+      <meshStandardMaterial key={`matte-${map ? "map" : "plain"}`} map={map} color={map ? "#ffffff" : bodyColor} roughness={kind === "card" ? 0.6 : 0.88} />
     );
 
   return (
@@ -174,43 +176,27 @@ function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pi
         {faceMaterial(frontTex)}
       </mesh>
       <mesh geometry={geo.face} position-z={-depth / 2 - 0.0008} rotation-y={Math.PI}>
-        {kind === "card" ? faceMaterial(backTex) : <meshStandardMaterial color="#ece7dc" roughness={0.95} />}
+        {kind === "card" ? faceMaterial(backTex) : <meshStandardMaterial key="paper-back" color="#ece7dc" roughness={0.95} />}
       </mesh>
-      {kind === "card" && chain && <BallChain top={H / 2 - 0.1 - 0.06} />}
+      {kind === "card" && chain && <KeyRing holeY={H / 2 - 0.1 - 0.06} />}
     </group>
   );
 }
 
-function BallChain({ top }: { top: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const count = 46;
-  useLayoutEffect(() => {
-    const curve = new THREE.CatmullRomCurve3(
-      [
-        new THREE.Vector3(0, top + 0.08, 0),
-        new THREE.Vector3(-0.2, top + 0.42, 0.03),
-        new THREE.Vector3(0, top + 0.72, 0),
-        new THREE.Vector3(0.2, top + 0.42, -0.03),
-      ],
-      true,
-    );
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < count; i++) {
-      m.setPosition(curve.getPointAt(i / count));
-      ref.current?.setMatrixAt(i, m);
-    }
-    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
-  }, [top]);
+/** Metal split key ring through the card's hole (two coils, seen at an angle like a real keychain). */
+function KeyRing({ holeY }: { holeY: number }) {
+  const R = 0.2;
+  const tube = 0.017;
   return (
-    <group>
-      <mesh position={[0, top, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.085, 0.012, 12, 40]} />
-        <meshStandardMaterial color="#d7dade" metalness={0.55} roughness={0.28} />
+    <group position={[0, holeY + R, 0]} rotation={[0, 0.95, 0]}>
+      <mesh>
+        <torusGeometry args={[R, tube, 14, 64]} />
+        <meshStandardMaterial color="#d9dce1" metalness={0.6} roughness={0.24} />
       </mesh>
-      <instancedMesh ref={ref} args={[undefined, undefined, count]}>
-        <sphereGeometry args={[0.019, 12, 12]} />
-        <meshStandardMaterial color="#d7dade" metalness={0.55} roughness={0.3} />
-      </instancedMesh>
+      <mesh position-z={tube * 1.7} rotation-z={0.35}>
+        <torusGeometry args={[R, tube, 14, 64, Math.PI * 1.82]} />
+        <meshStandardMaterial color="#cfd3d9" metalness={0.6} roughness={0.28} />
+      </mesh>
     </group>
   );
 }
@@ -364,7 +350,7 @@ function Rig(props: SceneProps) {
   }, [props.pulse, rm, invalidate]);
 
   const { W, H } = dims(shown.kind, shown.aspect);
-  const lift = shown.kind === "card" && shown.chain ? -0.28 : 0;
+  const lift = shown.kind === "card" && shown.chain ? -0.16 : 0;
 
   return (
     <>

@@ -11,6 +11,25 @@ export type ShopByTile = {
   children: { slug: string; name: string }[];
 };
 
+/**
+ * Desktop grid of 6 columns: two wide tiles, then rows of three. A short last row is
+ * widened so it always fills the row (2 left → halves, 1 left → full width).
+ */
+function tileSpan(i: number, total: number) {
+  // Tablet (2 columns): an odd last tile spans the full row.
+  const sm = i === total - 1 && total % 2 === 1 ? "sm:col-span-2 " : "";
+  return sm + desktopSpan(i, total);
+}
+function desktopSpan(i: number, total: number) {
+  if (i < 2) return "lg:col-span-3";
+  const rest = total - 2;
+  const leftover = rest % 3;
+  const inLastRow = i - 2 >= rest - leftover;
+  if (inLastRow && leftover === 2) return "lg:col-span-3";
+  if (inLastRow && leftover === 1) return "lg:col-span-6";
+  return "lg:col-span-2";
+}
+
 /** "Shop by" — themed collections (Cars, Anime, Sports, Islamic, Aesthetic…). Hidden when there are none. */
 export function ShopBy({ tiles }: { tiles: ShopByTile[] }) {
   if (!tiles.length) return null;
@@ -28,7 +47,7 @@ export function ShopBy({ tiles }: { tiles: ShopByTile[] }) {
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
         {tiles.map((t, i) => (
-          <li key={t.slug} className={i < 2 ? "lg:col-span-3" : "lg:col-span-2"}>
+          <li key={t.slug} className={tileSpan(i, tiles.length)}>
             <Link
               href={`/collections/${t.slug}`}
               className="group relative flex h-full min-h-64 flex-col justify-end overflow-hidden rounded-[1.75rem] border-2 border-ink bg-ink p-6 text-card shadow-sticker transition-transform duration-300 hover:-translate-y-1"
