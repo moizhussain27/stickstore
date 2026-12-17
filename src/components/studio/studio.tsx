@@ -13,15 +13,13 @@ import {
   defaultInkFor,
   FONT_OPTIONS,
   INKS,
-  ISLAMIC_PATTERNS,
-  ISLAMIC_PRESETS,
   PRINT_SHAPES,
   STUDIO_CATEGORIES,
   TEMPLATE_BACKGROUNDS,
   TEMPLATE_FONTS,
   TEMPLATE_LABELS,
   TEXT_LIMITS,
-  TYPE_EFFECTS,
+  type FontKey,
   type StudioCategory,
   type TemplateId,
 } from "@/lib/studio/config";
@@ -48,7 +46,11 @@ import { cssFontFamilies, resolveFontFamilies } from "./fonts";
 import { ReviewSheet } from "./review-sheet";
 import type { ViewCommand } from "./scene/studio-scene";
 
-const StudioScene = dynamic(() => import("./scene/studio-scene"), { ssr: false, loading: () => null });
+const loadScene = () => import("./scene/studio-scene");
+const StudioScene = dynamic(loadScene, { ssr: false, loading: () => null });
+
+/** Long edge of the preview canvases (px). Plenty for the on-screen 3D preview, cheap to redraw per keystroke. */
+const PREVIEW_EDGE = { sheet: 1200, hexagon: 1200, card: 800 } as const;
 
 export type StudioVariant = { id: string; name: string; options: Record<string, string>; price: number | null; trackStock: boolean; stock: number };
 export type StudioProduct = { id: string; slug: string; name: string; basePrice: number | null; imageUrl: string | null; variants: StudioVariant[]; offers: string[] };
@@ -154,20 +156,30 @@ export function Studio({ products }: { products: StudioProduct[] }) {
   const errors = design ? validateDesign(design, artInfo, sendLater) : [];
   const summary = design ? designSummary(design, artInfo, sendLater) : [];
 
-  // Load the fonts this design uses, then redraw.
-  const usedFonts = design ? sides.map((s) => design.sides[s].font).join(",") : "";
+  // Load only the fonts this design draws with (nothing else is downloaded), then redraw.
+  const usedFonts = design
+    ? [
+        ...new Set<FontKey>([
+          "montserrat",
+          "inter",
+          ...sides.flatMap((s): FontKey[] => {
+            const sd = design.sides[s];
+            if (sd.template === "wanted") return ["rye", "playfair"];
+            return sd.text1.trim() ? [sd.font] : [];
+          }),
+        ]),
+      ].join(",")
+    : "";
   useEffect(() => {
     if (!usedFonts) return;
     const fams = resolveFontFamilies();
-    const keys = [...new Set([...usedFonts.split(","), "montserrat", "inter", "space", "playfair", "cormorant", "rye"])] as (keyof typeof FONT_OPTIONS)[];
     let alive = true;
     Promise.all(
-      keys.flatMap((k) => {
+      (usedFonts.split(",") as FontKey[]).flatMap((k) => {
         const f = FONT_OPTIONS[k];
-        const sample = f.arabic ? "بسم الله" : "Aa";
-        const loads = [document.fonts.load(`${f.style ?? "normal"} ${f.weight} 40px ${fams[k]}`, sample)];
-        if (k === "cormorant") loads.push(document.fonts.load(`italic 600 40px ${fams[k]}`, "Aa"));
-        if (k === "space") loads.push(document.fonts.load(`600 40px ${fams[k]}`, "Aa"), document.fonts.load(`500 40px ${fams[k]}`, "Aa"));
+        const loads = [document.fonts.load(`${f.style ?? "normal"} ${f.weight} 40px ${fams[k]}`, "Aa")];
+        if (k === "montserrat") loads.push(document.fonts.load(`800 40px ${fams[k]}`, "Aa"));
+        if (k === "playfair") loads.push(document.fonts.load(`700 40px ${fams[k]}`, "Aa"));
         return loads;
       }),
     )
@@ -178,40 +190,63 @@ export function Studio({ products }: { products: StudioProduct[] }) {
     };
   }, [usedFonts]);
 
-  // Draw the print faces (at most once per frame).
+  // Draw the print faces (at most once per frame), redrawing only the side(s) whose inputs changed.
+  const drawn = useRef<Record<SideId, unknown[] | null>>({ front: null, back: null });
   useEffect(() => {
     if (!canvases || !design) return;
     const id = requestAnimationFrame(() => {
       const fonts = resolveFontFamilies();
-      const long = shape?.kind === "card" ? 1000 : 1500;
+      const long = PREVIEW_EDGE[shape?.kind ?? "sheet"];
       const w = aspect < 1 ? Math.round(long * aspect) : long;
       const h = aspect < 1 ? long : Math.round(long / aspect);
+      const safeTop = shape?.kind === "card" && design.options.Chain === "With chain" ? 0.13 : 0;
+      let changed = false;
       for (const s of sidesFor(design.productSlug)) {
+        const sd = design.sides[s];
+        const a = templateUsesPhoto(sd.template) ? art[s] : null;
+        const later = sendLater[s] && templateNeedsPhoto(sd.template);
+        const inputs = [sd, a, later, w, h, safeTop, fontTick];
+        const prev = drawn.current[s];
+        if (prev && prev.length === inputs.length && prev.every((v, i) => v === inputs[i])) continue;
+        drawn.current[s] = inputs;
         const c = canvases[s];
-        c.width = w;
-        c.height = h;
+        // Resizing a canvas reallocates it, so only do it when the size really changes.
+        if (c.width !== w || c.height !== h) {
+          c.width = w;
+          c.height = h;
+        }
         const ctx = c.getContext("2d");
         if (!ctx) continue;
-        const a = templateUsesPhoto(design.sides[s].template) ? art[s] : null;
         renderSide(
           ctx,
           w,
           h,
-          design.sides[s],
+          sd,
           {
             fonts,
             image: a?.image ?? null,
             imageW: a?.width ?? 0,
             imageH: a?.height ?? 0,
-            placeholder: a && !a.info.previewable ? `PDF · ${a.info.name}` : sendLater[s] && templateNeedsPhoto(design.sides[s].template) ? "Sending on WhatsApp" : null,
+            placeholder: a && !a.info.previewable ? `PDF · ${a.info.name}` : later ? "Sending on WhatsApp" : null,
           },
-          { safeTop: shape?.kind === "card" && design.options.Chain === "With chain" ? 0.13 : 0 },
+          { safeTop },
         );
+        changed = true;
       }
-      setVersion((v) => v + 1);
+      if (changed) setVersion((v) => v + 1);
     });
     return () => cancelAnimationFrame(id);
   }, [canvases, design, art, sendLater, fontTick, aspect, shape?.kind]);
+
+  // Start the 3D preview once the page has painted and the browser is idle; the flat preview shows meanwhile.
+  const [show3d, setShow3d] = useState(false);
+  useEffect(() => {
+    void loadScene(); // start downloading the 3D code right away
+    const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = ric(() => setShow3d(true), { timeout: 900 });
+    return () => cancel(id);
+  }, []);
 
   // Entrance choreography.
   useGSAP(
@@ -428,8 +463,9 @@ export function Studio({ products }: { products: StudioProduct[] }) {
           className="sticky top-16 z-10 -mx-4 h-[44svh] min-h-[300px] sm:mx-0 lg:top-24 lg:order-2 lg:h-[calc(100svh-8rem)] lg:max-h-[760px]"
         >
           <div className="relative h-full overflow-hidden bg-[radial-gradient(circle_at_50%_38%,#2a2a2e_0%,#151517_55%,#0e0e10_100%)] ring-1 ring-white/10 sm:rounded-[1.75rem]">
+            {!show3d && <FlatPreview source={canvases?.front ?? null} version={version} />}
             <SceneBoundary fallback={<FlatPreview source={canvases?.front ?? null} version={version} />}>
-              <StudioScene
+              {show3d && <StudioScene
                 kind={shape.kind}
                 aspect={aspect}
                 chain={design.options.Chain === "With chain"}
@@ -441,7 +477,7 @@ export function Studio({ products }: { products: StudioProduct[] }) {
                 inspect={inspect}
                 pulse={pulse}
                 reducedMotion={reducedMotion}
-              />
+              />}
             </SceneBoundary>
 
             <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4 sm:p-5">
@@ -825,26 +861,22 @@ function DesignControls({
   longEdgeCm: number;
 }) {
   const t = side.template;
-  const usesPhoto = templateUsesPhoto(t);
-  const showPhotoAdjust = usesPhoto && artwork?.info.previewable;
+  const showPhotoAdjust = artwork?.info.previewable;
   const fonts = TEMPLATE_FONTS[t];
   const bgs = TEMPLATE_BACKGROUNDS[t];
-  const inks = t === "islamic" ? ["gold", "cream", "white", "ink"] : ["ink", "white", "peel", "gold", "cream", "brown"];
+  const hasCaption = t === "photo" && side.text1.trim() !== "";
   void sideId;
 
   return (
     <>
-      {usesPhoto && (
-        <ArtworkDrop
-          label={t === "wanted" ? "Their photo" : t === "aesthetic" ? "Photo (optional)" : "Your photo"}
-          artwork={artwork}
-          onChange={setArtwork}
-          printLongEdgeCm={longEdgeCm}
-          sendLater={sendLater}
-          onSendLater={setSendLater}
-          optional={t === "aesthetic"}
-        />
-      )}
+      <ArtworkDrop
+        label={t === "wanted" ? "Their photo" : "Your photo"}
+        artwork={artwork}
+        onChange={setArtwork}
+        printLongEdgeCm={longEdgeCm}
+        sendLater={sendLater}
+        onSendLater={setSendLater}
+      />
 
       {showPhotoAdjust && (
         <div className="space-y-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
@@ -880,38 +912,13 @@ function DesignControls({
         </div>
       )}
 
-      {t === "islamic" && (
-        <div>
-          <FieldLabel>Choose a phrase</FieldLabel>
-          <div className="flex flex-wrap gap-2">
-            {ISLAMIC_PRESETS.map((p) => (
-              <button
-                key={p.arabic}
-                type="button"
-                onClick={() => update({ text1: p.arabic, text2: p.meaning })}
-                aria-pressed={side.text1 === p.arabic}
-                className={cn(
-                  "rounded-xl px-3 py-2 text-lg leading-none ring-1 transition",
-                  side.text1 === p.arabic ? "bg-white text-ink ring-white" : "bg-white/[0.04] text-white ring-white/10 hover:bg-white/[0.08]",
-                )}
-                style={{ fontFamily: cssFontFamilies.amiri }}
-                lang="ar"
-                dir="rtl"
-                title={p.meaning}
-              >
-                {p.arabic}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       <TextFields side={side} update={update} />
 
-      {fonts.length > 1 && (
+      {/* Caption styling only appears once there is a caption (so its fonts only load when needed). */}
+      {hasCaption && fonts.length > 1 && (
         <fieldset>
           <legend className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-white/55">Font</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {fonts.map((f) => {
               const opt = FONT_OPTIONS[f];
               const active = side.font === f;
@@ -924,8 +931,8 @@ function DesignControls({
                   )}
                 >
                   <input type="radio" name={`font-${t}`} checked={active} onChange={() => update({ font: f })} className="sr-only" />
-                  <span className="text-xl leading-none" style={{ fontFamily: cssFontFamilies[f], fontWeight: opt.weight, fontStyle: opt.style ?? "normal" }} dir={opt.arabic ? "rtl" : undefined}>
-                    {opt.arabic ? "الله" : "Aa"}
+                  <span className="text-xl leading-none" style={{ fontFamily: cssFontFamilies[f], fontWeight: opt.weight, fontStyle: opt.style ?? "normal" }}>
+                    Aa
                   </span>
                   <span className={cn("text-[0.65rem]", active ? "text-ink/60" : "text-white/45")}>{opt.label}</span>
                 </label>
@@ -935,7 +942,7 @@ function DesignControls({
         </fieldset>
       )}
 
-      {(t === "quote" || t === "type" || t === "aesthetic" || (t === "photo" && side.text1.trim())) && (
+      {hasCaption && (
         <div>
           <FieldLabel>Alignment</FieldLabel>
           <Segmented
@@ -952,76 +959,28 @@ function DesignControls({
         </div>
       )}
 
-      {t === "type" && (
-        <div>
-          <FieldLabel>Effect</FieldLabel>
-          <Segmented label="Typography effect" size="sm" value={side.effect} onChange={(effect) => update({ effect })} options={TYPE_EFFECTS.map((e) => ({ value: e.id, label: e.label }))} />
-        </div>
-      )}
-
-      {t === "islamic" && (
-        <div>
-          <FieldLabel>Geometric style</FieldLabel>
-          <Segmented label="Pattern" size="sm" value={side.pattern} onChange={(pattern) => update({ pattern })} options={ISLAMIC_PATTERNS.map((p) => ({ value: p.id, label: p.label }))} />
-        </div>
-      )}
-
       {bgs.length > 1 && (
-        <SwatchPicker
-          label={t === "islamic" ? "Theme" : "Background"}
-          value={side.bg}
-          options={bgs.map((id) => BACKGROUNDS[id])}
-          onChange={(bg) => update({ bg, ink: defaultInkFor(bg, t) })}
-        />
+        <SwatchPicker label="Background" value={side.bg} options={bgs.map((id) => BACKGROUNDS[id])} onChange={(bg) => update({ bg, ink: defaultInkFor(bg) })} />
       )}
 
-      {t !== "wanted" && (t !== "photo" || side.text1.trim()) && (
-        <SwatchPicker label="Text colour" value={side.ink} options={inks.map((id) => ({ id, label: INKS[id].label, swatch: INKS[id].color }))} onChange={(ink) => update({ ink })} />
+      {hasCaption && (
+        <SwatchPicker label="Text colour" value={side.ink} options={INK_CHOICES.map((id) => ({ id, label: INKS[id].label, swatch: INKS[id].color }))} onChange={(ink) => update({ ink })} />
       )}
     </>
   );
 }
 
+const INK_CHOICES = ["ink", "white", "peel", "gold", "cream", "brown"];
+
 function TextFields({ side, update }: { side: SideDesign; update: (patch: Partial<SideDesign>) => void }) {
-  const fam = cssFontFamilies[side.font];
-  switch (side.template) {
-    case "photo":
-      return <TextField label="Caption (optional)" value={side.text1} max={60} placeholder="e.g. Karachi, 2026" onChange={(text1) => update({ text1 })} />;
-    case "quote":
-      return (
-        <>
-          <TextField label="Your quote" value={side.text1} max={TEXT_LIMITS.text1} multiline placeholder="Type the words you want on the wall" onChange={(text1) => update({ text1 })} fontFamily={fam} />
-          <TextField label="Author (optional)" value={side.text2} max={50} placeholder="e.g. Allama Iqbal" onChange={(text2) => update({ text2 })} />
-        </>
-      );
-    case "type":
-      return (
-        <>
-          <TextField label="Main text" value={side.text1} max={40} placeholder="A name, a word, a vibe" onChange={(text1) => update({ text1 })} fontFamily={fam} />
-          <TextField label="Small line (optional)" value={side.text2} max={40} placeholder="e.g. EST. 2004" onChange={(text2) => update({ text2 })} />
-        </>
-      );
-    case "islamic":
-      return (
-        <>
-          <TextField label="Arabic text" value={side.text1} max={TEXT_LIMITS.text1} multiline dir="rtl" onChange={(text1) => update({ text1 })} fontFamily={cssFontFamilies.amiri} />
-          <TextField label="Meaning / translation (optional)" value={side.text2} max={TEXT_LIMITS.text2} onChange={(text2) => update({ text2 })} />
-        </>
-      );
-    case "aesthetic":
-      return (
-        <>
-          <TextField label="Headline (optional)" value={side.text1} max={50} placeholder="soft days" onChange={(text1) => update({ text1 })} fontFamily={fam} />
-          <TextField label="Small text (optional)" value={side.text2} max={40} placeholder="e.g. lahore · summer" onChange={(text2) => update({ text2 })} />
-        </>
-      );
-    case "wanted":
-      return (
-        <>
-          <TextField label="Name" value={side.text1} max={28} placeholder="e.g. Hamza 'The Snacker'" onChange={(text1) => update({ text1 })} />
-          <TextField label="Wanted for (optional)" value={side.text3} max={TEXT_LIMITS.text3} placeholder="e.g. stealing fries" onChange={(text3) => update({ text3 })} />
-          <TextField label="Reward" value={side.text2} max={24} placeholder="Rs 1,000,000" onChange={(text2) => update({ text2 })} />
-        </>
-      );
+  if (side.template === "photo") {
+    return <TextField label="Caption (optional)" value={side.text1} max={60} placeholder="e.g. Karachi, 2026" onChange={(text1) => update({ text1 })} />;
   }
+  return (
+    <>
+      <TextField label="Name" value={side.text1} max={28} placeholder="e.g. Hamza 'The Snacker'" onChange={(text1) => update({ text1 })} />
+      <TextField label="Wanted for (optional)" value={side.text3} max={TEXT_LIMITS.text3} placeholder="e.g. stealing fries" onChange={(text3) => update({ text3 })} />
+      <TextField label="Reward" value={side.text2} max={24} placeholder="Rs 1,000,000" onChange={(text2) => update({ text2 })} />
+    </>
+  );
 }

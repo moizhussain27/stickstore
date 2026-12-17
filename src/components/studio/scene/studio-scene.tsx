@@ -1,7 +1,6 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, Sparkles } from "@react-three/drei";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -114,6 +113,29 @@ function useCanvasTexture(canvas: HTMLCanvasElement | null, version: number) {
   return texture;
 }
 
+/** Static soft shadow under the piece: one tiny gradient texture, no extra render passes. */
+function SoftShadow({ y, width }: { y: number; width: number }) {
+  const texture = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "rgba(0,0,0,0.55)");
+    g.addColorStop(0.55, "rgba(0,0,0,0.22)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh position={[0, y, -0.2]} rotation-x={-Math.PI / 2} scale={[width * 1.5, 0.9, 1]}>
+      <planeGeometry />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
 function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pick<SceneProps, "kind" | "aspect" | "chain" | "laminated" | "front" | "back" | "version">) {
   const { W, H } = dims(kind, aspect);
   const depth = DEPTH[kind];
@@ -134,7 +156,14 @@ function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pi
   }, [geo]);
 
   const bodyColor = kind === "card" ? "#f2f2f0" : "#f1ede4";
-  const faceProps = laminated && kind === "card" ? { roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 } : { roughness: kind === "card" ? 0.6 : 0.88, clearcoat: 0, clearcoatRoughness: 0 };
+  const glossy = laminated && kind === "card";
+  // Matte prints use the cheaper standard shader; only a laminated card needs the clearcoat one.
+  const faceMaterial = (map: THREE.Texture | null) =>
+    glossy ? (
+      <meshPhysicalMaterial map={map} color={map ? "#ffffff" : bodyColor} roughness={0.28} clearcoat={1} clearcoatRoughness={0.12} />
+    ) : (
+      <meshStandardMaterial map={map} color={map ? "#ffffff" : bodyColor} roughness={kind === "card" ? 0.6 : 0.88} />
+    );
 
   return (
     <group>
@@ -142,10 +171,10 @@ function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pi
         <meshStandardMaterial color={bodyColor} roughness={0.85} />
       </mesh>
       <mesh geometry={geo.face} position-z={depth / 2 + 0.0008}>
-        <meshPhysicalMaterial map={frontTex} color={frontTex ? "#ffffff" : bodyColor} {...faceProps} />
+        {faceMaterial(frontTex)}
       </mesh>
       <mesh geometry={geo.face} position-z={-depth / 2 - 0.0008} rotation-y={Math.PI}>
-        {kind === "card" ? <meshPhysicalMaterial map={backTex} color={backTex ? "#ffffff" : bodyColor} {...faceProps} /> : <meshStandardMaterial color="#ece7dc" roughness={0.95} />}
+        {kind === "card" ? faceMaterial(backTex) : <meshStandardMaterial color="#ece7dc" roughness={0.95} />}
       </mesh>
       {kind === "card" && chain && <BallChain top={H / 2 - 0.1 - 0.06} />}
     </group>
@@ -176,11 +205,11 @@ function BallChain({ top }: { top: number }) {
     <group>
       <mesh position={[0, top, 0]} rotation={[0, Math.PI / 2, 0]}>
         <torusGeometry args={[0.085, 0.012, 12, 40]} />
-        <meshStandardMaterial color="#c9ccd2" metalness={1} roughness={0.25} />
+        <meshStandardMaterial color="#d7dade" metalness={0.55} roughness={0.28} />
       </mesh>
       <instancedMesh ref={ref} args={[undefined, undefined, count]}>
         <sphereGeometry args={[0.019, 12, 12]} />
-        <meshStandardMaterial color="#c9ccd2" metalness={1} roughness={0.3} />
+        <meshStandardMaterial color="#d7dade" metalness={0.55} roughness={0.3} />
       </instancedMesh>
     </group>
   );
@@ -190,7 +219,6 @@ function Rig(props: SceneProps) {
   const { camera, gl, invalidate } = useThree();
   const reveal = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
-  const float = useRef<THREE.Group>(null);
   const sweep = useRef<THREE.PointLight>(null);
   const shapeKey = `${props.kind}:${props.aspect.toFixed(3)}:${props.chain}`;
   const [shown, setShown] = useState({ key: shapeKey, kind: props.kind, aspect: props.aspect, chain: props.chain });
@@ -323,19 +351,6 @@ function Rig(props: SceneProps) {
     };
   }, [shown.key, rm, camera, invalidate]);
 
-  // Gentle idle float — only while the stage is on screen.
-  useEffect(() => {
-    if (rm || !float.current) return;
-    const tl = gsap.timeline({ repeat: -1, yoyo: true, onUpdate: invalidate });
-    tl.to(float.current.position, { y: 0.07, duration: 2.8, ease: "sine.inOut" }, 0).to(float.current.rotation, { z: 0.025, duration: 2.8, ease: "sine.inOut" }, 0);
-    const io = new IntersectionObserver(([entry]) => (entry.isIntersecting ? tl.play() : tl.pause()));
-    io.observe(gl.domElement);
-    return () => {
-      io.disconnect();
-      tl.kill();
-    };
-  }, [rm, gl, invalidate]);
-
   // New artwork: a quick light sweep and pop.
   useEffect(() => {
     if (props.pulse === 0 || rm || !reveal.current || !sweep.current) return;
@@ -348,30 +363,23 @@ function Rig(props: SceneProps) {
     };
   }, [props.pulse, rm, invalidate]);
 
-  const { H } = dims(shown.kind, shown.aspect);
+  const { W, H } = dims(shown.kind, shown.aspect);
   const lift = shown.kind === "card" && shown.chain ? -0.28 : 0;
 
   return (
     <>
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[2.5, 3.5, 5]} intensity={1.05} />
+      <ambientLight intensity={1.36} />
+      <directionalLight position={[2.5, 3.5, 5]} intensity={1.68} />
       <pointLight ref={sweep} position={[-2.5, 0.6, 1.6]} intensity={0} distance={6} color="#ffd9c9" />
-      <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 2.5, 4]} scale={[6, 1.6, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[-4, 0, 2]} rotation-y={Math.PI / 2.5} scale={[3, 4, 1]} color="#ffe2d6" />
-        <Lightformer form="ring" intensity={1.4} position={[3.5, 1, -2]} scale={2} color="#e63e26" />
-      </Environment>
+      <directionalLight position={[-3, 1, 2]} intensity={0.56} color="#ffe2d6" />
       <group position-y={lift}>
-        <group ref={float}>
-          <group ref={reveal}>
-            <group ref={spin}>
-              <PrintPiece kind={shown.kind} aspect={shown.aspect} chain={shown.chain} laminated={props.laminated} front={props.front} back={props.back} version={props.version} />
-            </group>
+        <group ref={reveal}>
+          <group ref={spin}>
+            <PrintPiece kind={shown.kind} aspect={shown.aspect} chain={shown.chain} laminated={props.laminated} front={props.front} back={props.back} version={props.version} />
           </group>
         </group>
       </group>
-      <ContactShadows position={[0, -H / 2 - 0.32 + lift, 0]} opacity={0.55} scale={6} blur={2.6} far={2.2} resolution={512} color="#000000" />
-      {!rm && <Sparkles count={26} scale={[4.5, 3, 2]} size={1.6} speed={0.25} opacity={0.35} color="#ffb59f" />}
+      <SoftShadow y={-H / 2 - 0.32 + lift} width={W} />
     </>
   );
 }
@@ -381,9 +389,9 @@ export default function StudioScene(props: SceneProps) {
     <Canvas
       flat
       frameloop="demand"
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 0, 6.2], fov: 30 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       className="cursor-grab [touch-action:pan-y] active:cursor-grabbing"
       aria-hidden
     >

@@ -21,7 +21,8 @@ export type LoadedArtwork = {
 
 const RASTER = new Set(["image/png", "image/jpeg", "image/webp"]);
 const EXT: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", pdf: "application/pdf" };
-const MAX_EDGE = 2400;
+/** Preview-only copy (the original is sent on WhatsApp), so keep it a little above the preview canvas size. */
+const MAX_EDGE = 1600;
 
 export class ArtworkError extends Error {}
 

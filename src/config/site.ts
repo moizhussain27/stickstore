@@ -21,6 +21,7 @@ export const siteConfig = {
 
 export const mainNav = [
   { label: "Shop All", href: "/shop" },
+  { label: "Shop By", href: "/#shop-by" },
   { label: "Customized", href: "/customized" },
   { label: "Mix Packs", href: "/category/mix-packs" },
   { label: "About", href: "/about" },

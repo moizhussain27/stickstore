@@ -15,7 +15,7 @@ export type ShopByTile = {
 export function ShopBy({ tiles }: { tiles: ShopByTile[] }) {
   if (!tiles.length) return null;
   return (
-    <section id="shop-by" aria-labelledby="shop-by-title" className="container-x py-20 md:py-28">
+    <section id="shop-by" aria-labelledby="shop-by-title" className="container-x scroll-mt-16 py-20 md:scroll-mt-20 md:py-28">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label mb-3 text-peel">Themes</p>
