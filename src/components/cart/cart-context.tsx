@@ -10,7 +10,10 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { CartEvaluation } from "@/lib/promotions/engine";
+import type { FillLine, FillOffer } from "@/lib/cart/fill-bag";
+import type { CartEvaluation as EngineEvaluation } from "@/lib/promotions/engine";
+
+type CartEvaluation = EngineEvaluation & { fill?: FillOffer[] };
 
 /** A design made in the Studio. The photo itself is sent on WhatsApp; this is what to print. */
 export type CartDesign = {
@@ -83,6 +86,13 @@ function subscribe(cb: () => void) {
   };
 }
 
+/** Adds to the bag line with the same key, or appends a new line. */
+function mergeItem(bag: CartItem[], incoming: Omit<CartItem, "key">, key: string): CartItem[] {
+  return bag.some((i) => i.key === key)
+    ? bag.map((i) => (i.key === key ? { ...i, quantity: Math.min(500, i.quantity + incoming.quantity) } : i))
+    : [...bag, { ...incoming, key, quantity: Math.min(500, Math.max(1, incoming.quantity)) }];
+}
+
 type CartContextValue = {
   items: CartItem[];
   evaluation: CartEvaluation | null;
@@ -95,7 +105,12 @@ type CartContextValue = {
   freeCount: number;
   openDrawer: () => void;
   closeDrawer: () => void;
-  addItem: (item: Omit<CartItem, "key">) => void;
+  /** Adds to the bag and opens it; `quiet` leaves the customer where they are. */
+  addItem: (item: Omit<CartItem, "key">, opts?: { quiet?: boolean }) => void;
+  /** "Fill the rest for me": completes the bundle of this offer group. False if it didn't work. */
+  fillGroup: (promoGroup: string) => Promise<boolean>;
+  /** How many the last fill added, while the bag is still exactly as it left it. */
+  lastFill: { count: number; undo: () => void } | null;
   addQuantityByProduct: (productId: string, delta: number) => void;
   updateQty: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
@@ -162,18 +177,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
-  const addItem = useCallback((incoming: Omit<CartItem, "key">) => {
+  const addItem = useCallback((incoming: Omit<CartItem, "key">, opts?: { quiet?: boolean }) => {
     // Each Studio design is its own bag line; plain products merge by variant.
     const base = incoming.variantId || incoming.productId;
     const key = incoming.design ? `${base}::${incoming.design.id}` : base;
-    const prev = readStorage();
-    const existing = prev.find((i) => i.key === key);
-    const next = existing
-      ? prev.map((i) => (i.key === key ? { ...i, quantity: Math.min(500, i.quantity + incoming.quantity) } : i))
-      : [...prev, { ...incoming, key, quantity: Math.min(500, Math.max(1, incoming.quantity)) }];
-    writeStorage(next);
-    setDrawerOpen(true);
+    writeStorage(mergeItem(readStorage(), incoming, key));
+    if (!opts?.quiet) setDrawerOpen(true);
   }, []);
+
+  const [filled, setFilled] = useState<{ before: CartItem[]; after: CartItem[]; count: number } | null>(null);
+  const fillGroup = useCallback(async (promoGroup: string) => {
+    try {
+      const res = await fetch("/api/cart/fill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ promoGroup, items: readStorage().map((i) => ({ variantId: i.variantId, quantity: i.quantity })) }),
+      });
+      const { lines } = (await res.json()) as { lines?: FillLine[] };
+      if (!res.ok || !lines?.length) return false;
+      const before = readStorage();
+      const after = lines.reduce((bag, l) => mergeItem(bag, l, l.variantId), before);
+      writeStorage(after);
+      setFilled({ before, after, count: lines.reduce((n, l) => n + l.quantity, 0) });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+  const lastFill = useMemo(
+    () => (filled && filled.after === items ? { count: filled.count, undo: () => writeStorage(filled.before) } : null),
+    [filled, items],
+  );
 
   const addQuantityByProduct = useCallback((productId: string, delta: number) => {
     if (delta <= 0) return;
@@ -216,6 +250,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       openDrawer,
       closeDrawer,
       addItem,
+      fillGroup,
+      lastFill,
       addQuantityByProduct,
       updateQty,
       removeItem,
@@ -233,6 +269,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       openDrawer,
       closeDrawer,
       addItem,
+      fillGroup,
+      lastFill,
       addQuantityByProduct,
       updateQty,
       removeItem,

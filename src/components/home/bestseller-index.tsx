@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ProductImage } from "@/components/product/product-image";
 import { MQ, gsap, useGSAP } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
 import type { ShowcaseProduct } from "./featured-collage";
@@ -101,7 +101,7 @@ export function BestsellerIndex({ products }: { products: ShowcaseProduct[] }) {
                 className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 outline-none md:grid-cols-12 md:gap-6 md:py-8"
               >
                 <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-paper-deep md:hidden">
-                  {p.image && <Image src={p.image} alt="" fill sizes="56px" className="object-cover" />}
+                  <ProductImage src={p.image} label="" alt="" fill sizes="56px" className="object-cover" />
                 </span>
                 <span className="hidden overflow-hidden font-mono text-sm text-ink-mute md:col-span-1 md:block">
                   <span data-slide className="block">{String(i + 1).padStart(2, "0")}</span>
@@ -138,18 +138,11 @@ export function BestsellerIndex({ products }: { products: ShowcaseProduct[] }) {
         aria-hidden
         className="pointer-events-none invisible absolute left-0 top-0 z-20 hidden aspect-[3/4] w-[clamp(12rem,18vw,17rem)] overflow-hidden rounded-[0.5rem] border-2 border-ink bg-paper-deep opacity-0 shadow-lift md:block"
       >
-        {products.map((p, i) =>
-          p.image ? (
-            <Image
-              key={p.id}
-              src={p.image}
-              alt=""
-              fill
-              sizes="18vw"
-              className={cn("object-cover transition-opacity duration-300", i === active ? "opacity-100" : "opacity-0")}
-            />
-          ) : null,
-        )}
+        {products.map((p, i) => (
+          <span key={p.id} className={cn("absolute inset-0 transition-opacity duration-300", i === active ? "opacity-100" : "opacity-0")}>
+            <ProductImage src={p.image} label={p.name} alt="" fill sizes="18vw" className="object-cover" />
+          </span>
+        ))}
       </div>
     </section>
   );

@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { posterZoom } from "@/lib/catalog/mockup";
+import { cn } from "@/lib/utils";
 import type { CartItem } from "./cart-context";
 
 /** Thumbnail: the customer's own design preview if it came from the Studio, else the product photo. */
@@ -12,7 +14,7 @@ export function BagThumb({ item, sizes }: { item: CartItem; sizes: string }) {
       fill
       sizes={sizes}
       unoptimized={src.startsWith("data:")}
-      className={item.design ? "object-contain" : "object-cover"}
+      className={item.design ? "object-contain" : cn("object-cover", posterZoom(src))}
     />
   );
 }

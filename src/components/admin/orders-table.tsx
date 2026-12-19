@@ -38,7 +38,7 @@ export function OrdersTable({ orders, compact }: { orders: AdminOrderSummary[]; 
               </td>
               <td className="px-5 py-3 text-right font-mono font-semibold md:px-6">
                 {formatPrice(o.total)}
-                <span className="block text-xs font-normal text-ink-mute">{o.itemCount} items</span>
+                <span className="block text-xs font-normal text-ink-mute">{o.itemCount} items{o.paymentMethod === "bank_transfer" ? " · Bank" : ""}</span>
               </td>
             </tr>
           ))}

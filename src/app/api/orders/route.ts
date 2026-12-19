@@ -10,7 +10,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
  * POST /api/orders
- * Creates a Cash on Delivery order exclusively from server-validated catalogue
+ * Creates a Cash on Delivery or bank transfer order exclusively from server-validated catalogue
  * prices, centralized promotion engine calculations, and atomic `place_order` RPC.
  */
 export async function POST(request: Request) {
@@ -27,10 +27,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const { customer, items } = parsed.data;
+    const { customer, items, paymentMethod } = parsed.data;
 
     // 1. Re-run authoritative server-side pricing & promotion validation
-    const evaluation = await validateCartOnServer(items);
+    const evaluation = await validateCartOnServer(items, paymentMethod);
+    if (paymentMethod === "bank_transfer" && !evaluation.delivery.bankTransferEnabled) {
+      return NextResponse.json(
+        { error: "Bank transfer isn't available right now. Please choose Cash on Delivery." },
+        { status: 422 },
+      );
+    }
     if (!evaluation.canCheckout) {
       return NextResponse.json(
         {
@@ -69,6 +75,7 @@ export async function POST(request: Request) {
       discount_total: evaluation.totals.discountTotal,
       shipping_total: evaluation.totals.shippingTotal,
       total: evaluation.totals.finalTotal,
+      payment_method: paymentMethod,
     };
 
     // Studio designs, grouped by variant (several designs can share one product variant).

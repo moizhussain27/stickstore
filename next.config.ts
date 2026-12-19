@@ -23,7 +23,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // One format and a long cache: hundreds of designs, each resized once and kept.
+    formats: ["image/webp"],
+    minimumCacheTTL: 2678400,
     remotePatterns: supabaseHostname
       ? [{ protocol: "https", hostname: supabaseHostname, pathname: "/storage/v1/object/public/**" }]
       : [],

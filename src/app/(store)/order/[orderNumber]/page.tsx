@@ -2,6 +2,7 @@ import {
   Banknote,
   CheckCircle2,
   Gift,
+  Landmark,
   Lock,
   MapPin,
   MessageCircle,
@@ -13,7 +14,9 @@ import { Suspense } from "react";
 import { BrandMark } from "@/components/layout/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { getStoreSettings } from "@/lib/catalog/queries";
 import { verifyOrderToken } from "@/lib/checkout/token";
+import { paymentLabel } from "@/lib/payment";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { formatPrice } from "@/lib/utils";
@@ -22,7 +25,7 @@ import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 export const metadata: Metadata = {
   title: "Order Confirmation",
-  description: "Your STICKSTORE Cash on Delivery order confirmation.",
+  description: "Your STICKSTORE order confirmation.",
   robots: { index: false, follow: false },
 };
 
@@ -118,12 +121,16 @@ async function OrderReceipt({
   const freeRows = order.order_items.filter((i) => i.free_quantity > 0);
   const totalPaidQty = order.order_items.reduce((s, i) => s + (i.quantity - i.free_quantity), 0);
   const totalFreeQty = order.order_items.reduce((s, i) => s + i.free_quantity, 0);
+  const isBank = order.payment_method === "bank_transfer";
+  const bank = isBank ? (await getStoreSettings()).bank : null;
   const hasCustom = order.order_items.some((i) => Boolean(i.customization));
   const waHref = waLink(siteConfig.contact.whatsapp, `Hi STICKSTORE! Sending custom artwork for order ${order.order_number}.`);
   // One-tap confirmation to the store on WhatsApp.
   const confirmHref = waLink(
     siteConfig.contact.whatsapp,
-    `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it.`,
+    isBank
+      ? `Hi STICKSTORE! Here is my bank transfer screenshot for order ${order.order_number} (${formatPrice(Number(order.total))}).`
+      : `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it.`,
   );
 
   return (
@@ -134,19 +141,45 @@ async function OrderReceipt({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-leaf/15 px-3.5 py-1 text-xs font-bold text-leaf">
               <CheckCircle2 className="size-4" />
-              Order Confirmed
+              {isBank ? "Order received" : "Order Confirmed"}
             </div>
             <h1 className="mt-3 text-[clamp(1.9rem,4.5vw,3rem)] font-black">
               Thank you, {order.customer_name.split(" ")[0]}!
             </h1>
             <p className="mt-2 text-sm text-ink-soft">
-              Order <span className="font-mono font-bold text-ink">{order.order_number}</span> has been placed with Cash on Delivery.
+              Order <span className="font-mono font-bold text-ink">{order.order_number}</span> {isBank ? "is waiting for your bank transfer." : "has been placed with Cash on Delivery."}
             </p>
           </div>
           <BrandMark variant="stacked" tone="light" alt="STICKSTORE" className="h-20 w-auto shrink-0" />
         </div>
 
-        {!hasCustom && confirmHref && (
+        {isBank && (
+          <div className="mt-6 rounded-2xl border-2 border-ink bg-paper p-4 sm:p-5">
+            <p className="flex items-center gap-2 font-display text-sm font-black">
+              <Landmark className="size-4 text-peel" aria-hidden />
+              Transfer {formatPrice(Number(order.total))} to this account
+            </p>
+            {bank ? (
+              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-y-2">
+                <dt className="text-ink-soft">Bank</dt>
+                <dd className="mb-2 font-semibold sm:mb-0">{bank.bankName}</dd>
+                <dt className="text-ink-soft">Account title</dt>
+                <dd className="mb-2 font-semibold sm:mb-0">{bank.accountTitle}</dd>
+                <dt className="text-ink-soft">Account number</dt>
+                <dd className="mb-2 select-all break-all font-mono font-bold sm:mb-0">{bank.accountNumber}</dd>
+                <dt className="text-ink-soft">Reference</dt>
+                <dd className="select-all font-mono font-bold">{order.order_number}</dd>
+              </dl>
+            ) : (
+              <p className="mt-2 text-sm text-ink-soft">Message us on WhatsApp and we&apos;ll send you the account details.</p>
+            )}
+            <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+              Then send us the payment screenshot on WhatsApp. We start printing once we&apos;ve received the transfer.
+            </p>
+          </div>
+        )}
+
+        {(isBank || !hasCustom) && confirmHref && (
           <a
             href={confirmHref}
             target="_blank"
@@ -154,7 +187,7 @@ async function OrderReceipt({
             className="mt-6 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-[#25D366] px-5 py-2.5 font-display text-sm font-bold text-ink shadow-sticker-sm transition-transform hover:-translate-y-0.5"
           >
             <WhatsAppIcon className="size-5" />
-            Confirm on WhatsApp
+            {isBank ? "Send payment screenshot" : "Confirm on WhatsApp"}
           </a>
         )}
 
@@ -250,7 +283,7 @@ async function OrderReceipt({
             </dd>
           </div>
           <div className="flex items-baseline justify-between border-t-2 border-ink pt-3.5">
-            <dt className="font-display text-base font-black uppercase">Payable on Delivery (COD)</dt>
+            <dt className="font-display text-base font-black uppercase">{isBank ? "Pay by bank transfer" : "Payable on Delivery (COD)"}</dt>
             <dd className="font-mono text-2xl font-bold text-ink">{formatPrice(Number(order.total))}</dd>
           </div>
         </dl>
@@ -285,9 +318,17 @@ async function OrderReceipt({
               <Banknote className="size-4 text-peel" />
               Payment &amp; Status
             </h2>
-            <p className="text-sm font-semibold">Cash on Delivery (COD)</p>
+            <p className="text-sm font-semibold">{paymentLabel(order.payment_method)}</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-              Keep <strong className="text-ink">{formatPrice(Number(order.total))}</strong> ready in cash when the rider delivers your parcel.
+              {isBank ? (
+                <>
+                  Transfer <strong className="text-ink">{formatPrice(Number(order.total))}</strong> using the account details above. Nothing to pay at your door.
+                </>
+              ) : (
+                <>
+                  Keep <strong className="text-ink">{formatPrice(Number(order.total))}</strong> ready in cash when the rider delivers your parcel.
+                </>
+              )}
             </p>
             <p className="mt-4 inline-block rounded-full border-2 border-ink bg-paper px-3.5 py-1 font-display text-xs font-bold uppercase tracking-wider">
               Status: {order.status}

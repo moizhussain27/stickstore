@@ -210,7 +210,7 @@ describe("evaluateCart — mix & match (the free one is a design the customer ch
     assert.equal(hint.nextAreFree, false);
     assert.equal(hint.addMore, 22); // 30 items → pay 10, 20 free
     assert.equal(hint.targetFreeQuantity, 20);
-    assert.equal(hint.browseHref, "/category/cat");
+    assert.match(hint.browseHref, /^\/category\//);
   });
 
   it("odd counts: the next pick is free", () => {
@@ -218,5 +218,47 @@ describe("evaluateCart — mix & match (the free one is a design the customer ch
     assert.equal(res.totals.paidItemCount, 2);
     assert.equal(res.nextTierHints[0].nextAreFree, true);
     assert.equal(res.nextTierHints[0].productName, "A5 posters");
+  });
+});
+
+describe("order rules", () => {
+  const rules = {
+    shippingFee: 250,
+    freeShippingThreshold: 5000,
+    bankTransferFreeThreshold: 2000,
+    minOrderTotal: 900,
+    bankTransferEnabled: true,
+  };
+  // One made-up product at each price, outside every offer, so totals are exact.
+  const at = (price, method) => {
+    const product = makeProduct("prd_x", "X", null, price, undefined);
+    return evaluateCart([{ variantId: product.variants[0].id, quantity: 1 }], [product], promotions, rules, method);
+  };
+
+  it("blocks orders under the minimum and says how much is missing", () => {
+    const low = at(899);
+    assert.equal(low.canCheckout, false);
+    assert.equal(low.minOrder.missing, 1);
+    assert.equal(low.issues[0].code, "BELOW_MINIMUM");
+    const ok = at(900);
+    assert.equal(ok.canCheckout, true);
+    assert.equal(ok.minOrder.missing, 0);
+  });
+
+  it("charges Rs 250 on COD until Rs 5,000", () => {
+    assert.equal(at(4999, "cod").totals.shippingTotal, 250);
+    assert.equal(at(4999, "cod").totals.finalTotal, 5249);
+    assert.equal(at(5000, "cod").totals.shippingTotal, 0);
+  });
+
+  it("ships bank transfer orders free from Rs 2,000", () => {
+    assert.equal(at(1999, "bank_transfer").totals.shippingTotal, 250);
+    assert.equal(at(2000, "bank_transfer").totals.shippingTotal, 0);
+    assert.equal(at(2000, "cod").totals.shippingTotal, 250);
+  });
+
+  it("reports both delivery charges, whichever method is chosen", () => {
+    const { delivery } = at(2500);
+    assert.deepEqual([delivery.cod, delivery.bankTransfer, delivery.bankTransferEnabled], [250, 0, true]);
   });
 });

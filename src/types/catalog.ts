@@ -55,6 +55,8 @@ export type Promotion = {
   description: string | null;
   buyQuantity: number;
   freeQuantity: number;
+  /** When the offer really ends (Admin → Offers); empty = no end date. */
+  endsAt?: string | null;
   productIds: string[];
 };
 

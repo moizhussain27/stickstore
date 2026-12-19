@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductRail } from "@/components/home/product-rail";
 import { ProductDetail } from "@/components/product/product-detail";
 import { RecentOrderToast } from "@/components/product/recent-order-toast";
-import { getActivePromotions, getProductBySlug, getProducts, isListed } from "@/lib/catalog/queries";
+import { getActivePromotions, getCollections, getProductBySlug, getProducts, getStoreSettings, isListed } from "@/lib/catalog/queries";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -26,19 +26,24 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [product, allProducts, promotions] = await Promise.all([
+  const [product, allProducts, promotions, settings, collections] = await Promise.all([
     getProductBySlug(slug),
     getProducts(),
     getActivePromotions(),
+    getStoreSettings(),
+    getCollections(),
   ]);
 
   if (!product) notFound();
 
-  // Prefer same category first, then featured products to fill 4 related cards.
+  // Same theme first (the closest one), then the same category, then the rest. Counting on from
+  // this product, so neighbouring pages don't all show the same four.
   const listed = allProducts.filter(isListed);
-  const sameCategory = listed.filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug);
-  const others = listed.filter((p) => p.id !== product.id && p.categorySlug !== product.categorySlug);
-  const related = [...sameCategory, ...others].slice(0, 4);
+  const at = listed.findIndex((p) => p.id === product.id);
+  const next = [...listed.slice(at + 1), ...listed.slice(0, Math.max(0, at))].filter((p) => p.id !== product.id);
+  const theme = collections.filter((c) => c.productIds.includes(product.id)).sort((x, y) => x.productIds.length - y.productIds.length)[0];
+  const closeness = (p: (typeof next)[number]) => (theme?.productIds.includes(p.id) ? 2 : 0) + (p.categorySlug === product.categorySlug ? 1 : 0);
+  const related = [3, 2, 1, 0].flatMap((n) => next.filter((p) => closeness(p) === n)).slice(0, 4);
 
   return (
     <>
@@ -55,7 +60,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <span className="font-semibold text-ink">{product.name}</span>
         </nav>
 
-        <ProductDetail product={product} promotions={promotions} />
+        <ProductDetail
+          product={product}
+          promotions={promotions}
+          minOrderTotal={settings.minOrderTotal}
+          deliveryRules={{
+            fee: settings.shippingFee,
+            codFreeFrom: settings.freeShippingThreshold,
+            bankTransferFreeFrom: settings.bankTransferFreeThreshold ?? settings.freeShippingThreshold,
+            bankTransferEnabled: settings.bank !== null,
+          }}
+        />
         <RecentOrderToast />
       </section>
 

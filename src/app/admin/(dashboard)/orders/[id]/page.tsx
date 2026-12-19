@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 import { Card, PageHeader, Pill, StatusBadge, adminButton } from "@/components/admin/ui";
 import { getOrder } from "@/lib/admin/queries";
+import { paymentLabel } from "@/lib/payment";
 import { formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Order" };
@@ -26,9 +27,11 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
 
   const wa = waNumber(order.whatsapp || order.phone);
   const hasCustom = order.items.some((i) => i.customization);
+  const isBank = order.paymentMethod === "bank_transfer";
   const waText = encodeURIComponent(
-    `Assalam o Alaikum ${order.customerName}! Thank you for your STICKSTORE order ${order.orderNumber} (${formatPrice(order.total)}, Cash on Delivery).` +
-      (hasCustom ? " Please send the photos/artwork for your custom items here." : " We're confirming your order now."),
+    `Assalam o Alaikum ${order.customerName}! Thank you for your STICKSTORE order ${order.orderNumber} (${formatPrice(order.total)}, ${paymentLabel(order.paymentMethod)}).` +
+      (hasCustom ? " Please send the photos/artwork for your custom items here." : isBank ? "" : " We're confirming your order now.") +
+      (isBank ? " Please send a screenshot of your bank transfer so we can start printing." : ""),
   );
 
   return (
@@ -41,7 +44,8 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
         title={order.orderNumber}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={order.status} /> Cash on Delivery · {formatPrice(order.total)}
+            <StatusBadge status={order.status} /> {paymentLabel(order.paymentMethod)} · {formatPrice(order.total)}
+            {isBank && order.status === "pending" && <Pill tone="peel">Check your bank before printing</Pill>}
           </span>
         }
         actions={
@@ -103,7 +107,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 <dd className="font-mono">{order.shippingTotal ? formatPrice(order.shippingTotal) : "Free"}</dd>
               </div>
               <div className="flex justify-between pt-1 font-display text-lg font-black">
-                <dt>Total to collect</dt>
+                <dt>{isBank ? "Total (bank transfer)" : "Total to collect"}</dt>
                 <dd className="font-mono">{formatPrice(order.total)}</dd>
               </div>
             </dl>

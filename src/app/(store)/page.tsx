@@ -4,12 +4,14 @@ import { CategoryJourney, type JourneyPanel } from "@/components/home/category-j
 import { FeaturedCollage, type ShowcaseProduct } from "@/components/home/featured-collage";
 import { FinalCta } from "@/components/home/final-cta";
 import { HeroScene } from "@/components/home/hero-scene";
+import { RealPrints } from "@/components/home/real-prints";
 import { OffersStack } from "@/components/home/offers-stack";
 import { ShopBy, type ShopByTile } from "@/components/home/shop-by";
 import { offerLabelFor } from "@/components/home/product-rail";
 import { Testimonials } from "@/components/home/testimonials";
 import { WhyUs } from "@/components/home/why-us";
 import { categoryArt, testimonials } from "@/config/home";
+import { themeArt } from "@/config/theme-art";
 import { categoryFormats } from "@/lib/catalog/formats";
 import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
 import { formatPrice, fromPrice } from "@/lib/utils";
@@ -43,8 +45,8 @@ export default async function HomePage() {
         slug: c.slug,
         name: c.name,
         description: c.description,
-        // Only the theme's own picture (set in Admin → Collections); never guess from products.
-        image: c.imageUrl,
+        // The picture set in Admin, else the built-in poster for this theme; never guess from products.
+        art: c.imageUrl ? { src: c.imageUrl } : (themeArt[c.slug] ?? null),
         count: inTheme.length,
         children: children.map((x) => ({ slug: x.slug, name: x.name })),
       };
@@ -71,7 +73,12 @@ export default async function HomePage() {
     .sort((a, b) => a.buyQuantity - b.buyQuantity)
     .map((p) => ({ id: p.id, buy: p.buyQuantity, free: p.freeQuantity }));
   const eligibleIds = new Set(promotions.flatMap((p) => p.productIds));
-  const eligible = products.filter((p) => eligibleIds.has(p.id)).map((p) => ({ name: p.name, slug: p.slug }));
+  const eligible = [
+    ...categories
+      .filter((c) => products.some((p) => p.categorySlug === c.slug && eligibleIds.has(p.id)))
+      .map((c) => ({ name: c.name, href: `/category/${c.slug}` })),
+    ...(products.some((p) => p.isCustomizable && eligibleIds.has(p.id)) ? [{ name: "Made from your photo", href: "/customized" }] : []),
+  ];
   const excluded = categories
     .filter((c) => !products.some((p) => p.categorySlug === c.slug && eligibleIds.has(p.id)))
     .map((c) => c.name);
@@ -80,6 +87,7 @@ export default async function HomePage() {
   return (
     <>
       <HeroScene offerLine={firstOffer ? `Buy ${firstOffer.buy} Get ${firstOffer.free} Free on eligible items` : null} />
+      <RealPrints />
       <BrandIntro />
       <CategoryJourney panels={panels} />
       <ShopBy tiles={shopBy} />

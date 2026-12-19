@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
+import { ProductImage } from "@/components/product/product-image";
 import { MQ, gsap, useGSAP } from "@/lib/motion/gsap";
 
 export type ShowcaseProduct = {
@@ -128,15 +128,14 @@ function Tile({ product: p, index, ratio }: { product: ShowcaseProduct; index: n
     >
       <div data-wipe className={`relative overflow-hidden rounded-[0.6rem] bg-paper-deep ${ratio}`}>
         <div data-zoom className="absolute inset-0">
-          {p.image && (
-            <Image
-              src={p.image}
-              alt={p.alt}
-              fill
-              sizes="(min-width: 768px) 30vw, 48vw"
-              className="object-cover transition-transform duration-700 ease-[var(--ease-out-quint)] group-hover:scale-[1.06] group-focus-visible:scale-[1.06]"
-            />
-          )}
+          <ProductImage
+            src={p.image}
+            label={p.name}
+            alt={p.alt}
+            fill
+            sizes="(min-width: 768px) 30vw, 48vw"
+            className="object-cover transition-transform duration-700 ease-[var(--ease-out-quint)] group-hover:scale-[1.06] group-focus-visible:scale-[1.06]"
+          />
         </div>
         {p.offer && (
           <span className="absolute left-3 top-3 -rotate-2 rounded-full bg-peel px-2.5 py-1 font-display text-[0.65rem] font-extrabold uppercase tracking-wide text-card md:text-xs">

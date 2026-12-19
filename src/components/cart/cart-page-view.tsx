@@ -11,13 +11,15 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  Truck,
 } from "lucide-react";
 import Image from "next/image";
 import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
 import { itemPayable } from "@/lib/cart/allocate";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
+import { DeliveryRulesList, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { FillTheRest } from "@/components/cart/fill-the-rest";
+import { posterZoom } from "@/lib/catalog/mockup";
 import { BrandMark } from "@/components/layout/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
@@ -58,13 +60,17 @@ export function CartPageView() {
 
   const evalByVariant = new Map((evaluation?.items ?? []).map((l) => [l.variantId, l]));
   const freeItems = evaluation?.freeItems ?? [];
-  const hints = evaluation?.nextTierHints ?? [];
+  // "Fill the rest" already covers its own group.
+  const filling = new Set(evaluation?.fill?.map((f) => f.promoGroup));
+  const hints = (evaluation?.nextTierHints ?? []).filter((h) => !filling.has(h.promoGroup));
   const issues = evaluation?.issues ?? [];
+  // The minimum order has its own notice.
+  const blockers = evaluation && !evaluation.canCheckout ? issues.filter((i) => i.code !== "BELOW_MINIMUM") : [];
 
   return (
     <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
       {/* Left column: Upsell hints, Purchased items, Free items */}
-      <div className="space-y-6 lg:col-span-8">
+      <div className="min-w-0 space-y-6 lg:col-span-8">
         {/* Server sync badge + validation error */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-card px-3.5 py-1.5 text-xs font-semibold">
@@ -105,6 +111,8 @@ export function CartPageView() {
             <span>{validationError}</span>
           </div>
         )}
+
+        <FillTheRest />
 
         {/* Next-tier upsell hints */}
         {hints.length > 0 && (
@@ -226,7 +234,11 @@ export function CartPageView() {
 
                         <div className="text-right">
                           <p className="font-mono text-base font-bold">
-                            {payable !== null ? formatPrice(payable) : <span className="text-sm text-ink-mute">Price TBD</span>}
+                            {payable !== null ? (
+                              <PriceWithWas price={payable} was={unitPrice !== null ? unitPrice * item.quantity : null} wasClassName="text-sm" />
+                            ) : (
+                              <span className="text-sm text-ink-mute">Price TBD</span>
+                            )}
                           </p>
                           {unitPrice !== null && (
                             <p className="font-mono text-xs text-ink-mute">{formatPrice(unitPrice)} each</p>
@@ -268,7 +280,7 @@ export function CartPageView() {
                 <li key={free.key} className="flex items-center gap-4 py-4 first:pt-1 last:pb-1">
                   <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-card/25 bg-card/10">
                     {free.imageUrl && (
-                      <Image src={free.imageUrl} alt={free.productName} fill sizes="64px" className="object-cover" />
+                      <Image src={free.imageUrl} alt={free.productName} fill sizes="64px" className={`object-cover ${posterZoom(free.imageUrl)}`} />
                     )}
                   </div>
 
@@ -327,17 +339,21 @@ export function CartPageView() {
             </div>
 
             <div className="flex justify-between text-ink-soft">
-              <dt>Subtotal (incl. free value)</dt>
+              <dt>Items</dt>
               <dd className="font-mono font-semibold text-ink">
-                {evaluation && !evaluation.hasUnpricedItems ? formatPrice(evaluation.totals.grossSubtotal) : "Price TBD"}
+                {evaluation && !evaluation.hasUnpricedItems ? (
+                  <PriceWithWas price={evaluation.totals.payableSubtotal} was={evaluation.totals.grossSubtotal} />
+                ) : (
+                  "Price TBD"
+                )}
               </dd>
             </div>
             <div className="flex justify-between font-medium text-peel">
-              <dt>Offer discount</dt>
+              <dt>You save</dt>
               <dd className="font-mono font-bold">
                 {evaluation && !evaluation.hasUnpricedItems
                   ? evaluation.totals.discountTotal > 0
-                    ? `-${formatPrice(evaluation.totals.discountTotal)}`
+                    ? formatPrice(evaluation.totals.discountTotal)
                     : formatPrice(0)
                   : evaluation && evaluation.totals.freeItemCount > 0
                     ? `${evaluation.totals.freeItemCount} free`
@@ -365,12 +381,14 @@ export function CartPageView() {
             </div>
           </dl>
 
+          <MinimumOrderNotice evaluation={evaluation} className="mt-5" />
+
           {/* Issues blocking checkout */}
-          {evaluation && !evaluation.canCheckout && issues.length > 0 && (
+          {blockers.length > 0 && (
             <div className="mt-5 rounded-2xl border border-peel/40 bg-peel-soft p-4 text-xs leading-relaxed text-peel">
               <p className="font-display font-extrabold uppercase tracking-wide">Cannot proceed to checkout yet</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4">
-                {issues.slice(0, 3).map((iss, i) => (
+                {blockers.slice(0, 3).map((iss, i) => (
                   <li key={i}>{iss.message}</li>
                 ))}
               </ul>
@@ -379,17 +397,18 @@ export function CartPageView() {
 
           {/* Checkout CTA */}
           <div className="mt-6">
-            <ButtonLink href="/checkout" size="lg" className="w-full">
-              Proceed to Cash on Delivery
-            </ButtonLink>
+            {evaluation && evaluation.minOrder.missing > 0 ? (
+              <ButtonLink href="/shop" size="lg" className="w-full">
+                Add more items
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/checkout" size="lg" className="w-full">
+                Go to checkout
+              </ButtonLink>
+            )}
           </div>
 
-          <div className="mt-5 flex items-start gap-2.5 border-t border-line pt-4 text-xs leading-relaxed text-ink-soft">
-            <Truck className="mt-0.5 size-4 shrink-0 text-ink" />
-            <p>
-              Every offer is calculated independently per eligible product type and re-verified on the server before your order is created.
-            </p>
-          </div>
+          {evaluation && <DeliveryRulesList rules={evaluation.delivery} className="mt-5 border-t border-line pt-4" />}
         </div>
       </aside>
     </div>

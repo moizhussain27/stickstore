@@ -19,8 +19,15 @@ export default async function AdminSettingsPage() {
     <>
       <PageHeader eyebrow="Store" title="Settings" />
       <div className="space-y-5">
-        <Card title="Shipping" description="Applied to every new cart and checkout.">
-          <SettingsForm key={settings.updatedAt ?? "s"} shippingFee={settings.shippingFee} freeShippingThreshold={settings.freeShippingThreshold} />
+        <Card title="Orders, delivery & payment" description="Applied to every new cart and checkout.">
+          {!settings.migrated && (
+            <p className="mb-5 rounded-2xl bg-peel-soft p-4 text-sm leading-relaxed text-ink">
+              <strong>One step left:</strong> run <code>supabase/migrations/20261221000000_order_rules_bank_transfer.sql</code> in
+              the Supabase SQL Editor. Until then the store uses the values below, they can&apos;t be changed here, and bank
+              transfer stays off.
+            </p>
+          )}
+          <SettingsForm key={settings.updatedAt ?? "s"} settings={settings} />
         </Card>
         <Card
           title="Contact & social links"

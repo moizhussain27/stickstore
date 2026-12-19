@@ -2,6 +2,8 @@ import type { Product } from "@/types/catalog";
 
 export type FormatChip = { label: string; href: string };
 
+const MAX_NAMED = 8;
+
 const titleCase = (s: string) => s.replace(/\b(?!(?:of|and|or)\b)([a-z])/g, (m) => m.toUpperCase());
 
 /**
@@ -12,6 +14,13 @@ const titleCase = (s: string) => s.replace(/\b(?!(?:of|and|or)\b)([a-z])/g, (m) 
  */
 export function categoryFormats(products: Product[]): FormatChip[] {
   if (products.length === 0) return [];
+
+  // A big category is summed up by its options ("A4", "With chain"), not by naming every design.
+  if (products.length > MAX_NAMED) {
+    const href = `/category/${products[0].categorySlug}`;
+    const values = products.flatMap((p) => p.variants.flatMap((v) => Object.values(v.options)));
+    return [...new Set(values)].slice(0, MAX_NAMED).map((label) => ({ label: titleCase(label), href }));
+  }
 
   if (products.length > 1) {
     const words = products.map((p) => p.name.split(/\s+/));

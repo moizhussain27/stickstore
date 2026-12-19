@@ -77,7 +77,7 @@ export function ProductForm({
           <Field label="Price (PKR)" htmlFor="base_price" hint="Used by any variant without its own price. Leave blank until you're ready to sell.">
             <Input id="base_price" name="base_price" inputMode="decimal" defaultValue={product?.basePrice ?? ""} placeholder="e.g. 450" />
           </Field>
-          <Field label="Compare-at price" htmlFor="compare_at_price" hint="Optional “was” price, shown crossed out.">
+          <Field label="Old price (crossed out)" htmlFor="compare_at_price" hint="Optional. Must be higher than the price: 400 here and 300 as the price shows 400 crossed out next to 300.">
             <Input id="compare_at_price" name="compare_at_price" inputMode="decimal" defaultValue={product?.compareAtPrice ?? ""} />
           </Field>
           <Field

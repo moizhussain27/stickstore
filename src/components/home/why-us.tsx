@@ -1,13 +1,23 @@
 "use client";
 
+import { Banknote, Camera, Gift, LayoutGrid } from "lucide-react";
 import { useRef } from "react";
 import { BrandMark } from "@/components/layout/logo";
-import { reasons } from "@/config/home";
+import { orderSteps, reasons } from "@/config/home";
 import { MQ, gsap, useGSAP } from "@/lib/motion/gsap";
+import { cn } from "@/lib/utils";
+
+const icons = { cash: Banknote, photo: Camera, offer: Gift, format: LayoutGrid };
+const looks = [
+  { card: "bg-sun text-ink", icon: "bg-ink text-sun", tilt: -1.5, shift: "" },
+  { card: "bg-peel text-card", icon: "bg-card text-peel", tilt: 1.2, shift: "lg:ml-10" },
+  { card: "bg-leaf text-card", icon: "bg-card text-leaf", tilt: -1, shift: "lg:ml-4" },
+  { card: "bg-ink text-card", icon: "bg-sun text-ink", tilt: 1.4, shift: "lg:ml-14" },
+];
 
 /**
- * Why STICKSTORE: a sticky brand column (CSS sticky) beside reasons whose numbered
- * "stickers" spin onto the page as they scroll into view.
+ * Why STICKSTORE: a sticky brand column (CSS sticky) beside the reasons, as big colour
+ * stickers that get slapped onto the page one after another as they scroll into view.
  */
 export function WhyUs() {
   const root = useRef<HTMLElement>(null);
@@ -16,10 +26,11 @@ export function WhyUs() {
     () => {
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
-        gsap.utils.toArray<HTMLElement>("[data-reason]", root.current).forEach((item) => {
-          const st = { trigger: item, start: "top 88%", end: "top 45%", scrub: 0.5 };
-          gsap.fromTo(item.querySelector("[data-badge]"), { rotate: -120, scale: 0.3 }, { rotate: 0, scale: 1, ease: "back.out(1.6)", scrollTrigger: st });
-          gsap.fromTo(item.querySelectorAll("[data-text]"), { x: 50, autoAlpha: 0 }, { x: 0, autoAlpha: 1, stagger: 0.15, ease: "power2.out", scrollTrigger: st });
+        gsap.utils.toArray<HTMLElement>("[data-reason]", root.current).forEach((item, i) => {
+          const { tilt } = looks[i % looks.length];
+          const tl = gsap.timeline({ scrollTrigger: { trigger: item, start: "top 88%", once: true } });
+          tl.fromTo(item, { rotate: tilt * 9, scale: 1.18, autoAlpha: 0 }, { rotate: tilt, scale: 1, autoAlpha: 1, duration: 0.65, ease: "back.out(1.7)" })
+            .fromTo(item.querySelector("[data-badge]"), { rotate: -120, scale: 0.3 }, { rotate: 0, scale: 1, duration: 0.6, ease: "back.out(2)" }, 0.2);
         });
       });
     },
@@ -27,7 +38,7 @@ export function WhyUs() {
   );
 
   return (
-    <section ref={root} className="relative py-24 md:py-36" aria-labelledby="why-title">
+    <section ref={root} className="relative overflow-x-clip py-24 md:py-36" aria-labelledby="why-title">
       <div className="container-x grid gap-14 md:grid-cols-12 md:gap-8">
         <div className="md:col-span-5">
           <div className="md:sticky md:top-32">
@@ -39,6 +50,14 @@ export function WhyUs() {
               Printed <br />
               <span className="text-peel">your way.</span>
             </h2>
+            <ol aria-label="How it works" className="mt-7 flex max-w-sm flex-wrap gap-2">
+              {orderSteps.map((s, i) => (
+                <li key={s} className="inline-flex items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-3.5 text-sm font-semibold shadow-paper">
+                  <span aria-hidden className="grid size-6 place-items-center rounded-full bg-ink font-mono text-xs text-card">{i + 1}</span>
+                  {s}
+                </li>
+              ))}
+            </ol>
             <BrandMark
               variant="stacked"
               tone="light"
@@ -49,31 +68,28 @@ export function WhyUs() {
           </div>
         </div>
 
-        <ol className="md:col-span-7">
-          {reasons.map((r, i) => (
-            <li
-              key={r.title}
-              data-reason
-              className="grid grid-cols-[auto_1fr] gap-5 border-t-2 border-ink py-8 md:gap-8 md:py-12"
-            >
-              <span
-                data-badge
-                aria-hidden
-                className="grid size-14 place-items-center rounded-full border-2 border-ink bg-peel font-mono text-sm font-semibold text-card shadow-sticker-sm md:size-20 md:text-base"
+        <ul className="space-y-4 md:col-span-7 md:space-y-5">
+          {reasons.map((r, i) => {
+            const look = looks[i % looks.length];
+            const Icon = icons[r.icon];
+            return (
+              <li
+                key={r.title}
+                data-reason
+                style={{ transform: `rotate(${look.tilt}deg)` }}
+                className={cn("flex items-start gap-4 rounded-3xl border-2 border-ink p-5 shadow-sticker sm:gap-6 sm:p-7 lg:max-w-[38rem]", look.card, look.shift)}
               >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3 data-text className="font-display text-[clamp(1.5rem,2.8vw,2.4rem)] font-black uppercase leading-[0.95] tracking-[-0.04em]">
-                  {r.title}
-                </h3>
-                <p data-text className="mt-3 max-w-md text-base leading-relaxed text-ink-soft">
-                  {r.body}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
+                <span data-badge aria-hidden className={cn("grid size-12 shrink-0 place-items-center rounded-2xl sm:size-16", look.icon)}>
+                  <Icon className="size-6 sm:size-8" />
+                </span>
+                <div>
+                  <h3 className="font-display text-[clamp(1.35rem,2.4vw,2rem)] font-black leading-[1.02]">{r.title}</h3>
+                  <p className="mt-2 max-w-md text-[0.95rem] leading-relaxed sm:text-base">{r.body}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

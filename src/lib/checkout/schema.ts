@@ -29,7 +29,7 @@ export const checkoutCustomerSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["whatsapp"],
-          message: "Enter a valid WhatsApp number, or uncheck if same as phone.",
+          message: "Enter a valid WhatsApp number, or leave it empty.",
         });
       }
     }
@@ -37,6 +37,14 @@ export const checkoutCustomerSchema = z
 
 export type CheckoutCustomerInput = z.input<typeof checkoutCustomerSchema>;
 export type CheckoutCustomer = z.output<typeof checkoutCustomerSchema>;
+
+/** Most different lines in one bag (a few hundred designs picked one by one). */
+export const MAX_BAG_LINES = 300;
+
+/** What the browser may send about a bag: never prices. */
+export const bagLinesSchema = z
+  .array(z.object({ variantId: z.string().min(1).max(120), quantity: z.number().int().min(1).max(500) }))
+  .max(MAX_BAG_LINES);
 
 /** A Studio design attached to a bag line. Text only — photos are sent on WhatsApp. */
 export const orderDesignSchema = z.object({
@@ -48,6 +56,7 @@ export const orderDesignSchema = z.object({
 });
 
 export const createOrderPayloadSchema = z.object({
+  paymentMethod: z.enum(["cod", "bank_transfer"]).default("cod"),
   customer: checkoutCustomerSchema,
   items: z
     .array(
@@ -58,7 +67,7 @@ export const createOrderPayloadSchema = z.object({
       }),
     )
     .min(1, "Your bag is empty.")
-    .max(100),
+    .max(MAX_BAG_LINES),
 });
 
 export type CreateOrderPayload = z.infer<typeof createOrderPayloadSchema>;

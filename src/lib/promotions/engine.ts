@@ -35,9 +35,18 @@ export type CartLineInput = {
   quantity: number;
 };
 
+export type PaymentMethod = "cod" | "bank_transfer";
+
 export type StoreShippingSettings = {
   shippingFee: number;
+  /** Cash on Delivery orders at or above this ship free. */
   freeShippingThreshold: number | null;
+  /** Smallest order accepted: what the customer pays for items, before delivery. */
+  minOrderTotal?: number;
+  /** Bank transfer orders at or above this ship free (falls back to the COD amount). */
+  bankTransferFreeThreshold?: number | null;
+  /** True once the store's bank details are saved in Admin → Settings. */
+  bankTransferEnabled?: boolean;
 };
 
 export type AppliedPromotionTier = {
@@ -53,7 +62,8 @@ export type CartIssueCode =
   | "ITEM_NOT_FOUND"
   | "PRICE_NOT_CONFIGURED"
   | "OUT_OF_STOCK"
-  | "INSUFFICIENT_STOCK";
+  | "INSUFFICIENT_STOCK"
+  | "BELOW_MINIMUM";
 
 export type CartIssue = {
   code: CartIssueCode;
@@ -113,7 +123,7 @@ export type NextTierHint = {
   /** Group label, e.g. "A4 posters", "Wanted posters", "keychains". */
   productName: string;
   promoGroup: string;
-  /** Where to pick more designs (category page, or the product page for custom prints). */
+  /** Where to pick more designs (the category, set to the same size, or the product page for custom prints). */
   browseHref: string;
   currentQuantity: number;
   currentFreeQuantity: number;
@@ -140,6 +150,17 @@ export type CartEvaluation = {
     shippingTotal: number;
     finalTotal: number;
   };
+  /** Delivery charge for this bag under each payment method, with the rules behind it. */
+  delivery: {
+    cod: number;
+    bankTransfer: number;
+    fee: number;
+    codFreeFrom: number | null;
+    bankTransferFreeFrom: number | null;
+    bankTransferEnabled: boolean;
+  };
+  /** Minimum order: `missing` is how much more to add (0 once reached). */
+  minOrder: { required: number; missing: number };
   issues: CartIssue[];
   hasUnpricedItems: boolean;
   hasStockErrors: boolean;
@@ -147,6 +168,8 @@ export type CartEvaluation = {
 };
 
 const MAX_QTY_PER_LINE = 500;
+
+const rupees = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
 function roundMoney(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
@@ -158,6 +181,19 @@ export function variantSize(options: Record<string, string> | null | undefined):
   const key = Object.keys(options).find((k) => k.trim().toLowerCase() === "size");
   const value = key ? options[key]?.trim() : "";
   return value ? value : null;
+}
+
+/**
+ * The photo for a chosen variant: the one whose description names a chosen option ("… with
+ * chain" / "… without chain"). Products whose photos don't name options use their first photo.
+ */
+export function variantImage(product: Pick<Product, "images" | "variants">, options: Record<string, string> | null | undefined) {
+  for (const [name, value] of Object.entries(options ?? {})) {
+    if (new Set(product.variants.map((v) => v.options[name])).size < 2) continue;
+    const named = product.images.filter((i) => i.alt?.toLowerCase().includes(value.toLowerCase()));
+    if (named.length > 0 && named.length < product.images.length) return named[0];
+  }
+  return product.images[0];
 }
 
 /**
@@ -295,6 +331,7 @@ export function evaluateCart(
   products: Product[],
   promotions: Promotion[],
   shippingSettings: StoreShippingSettings = { shippingFee: 0, freeShippingThreshold: null },
+  paymentMethod: PaymentMethod = "cod",
 ): CartEvaluation {
   const issues: CartIssue[] = [];
 
@@ -345,7 +382,7 @@ export function evaluateCart(
       variantName: variant.name,
       promoGroup: offerGroupFor(product.promoGroup, variant.options),
       size: variantSize(variant.options),
-      imageUrl: product.images[0]?.url ?? null,
+      imageUrl: variantImage(product, variant.options)?.url ?? null,
       isCustomizable: product.isCustomizable,
       unitPrice,
       paidQuantity,
@@ -423,7 +460,7 @@ export function evaluateCart(
       productSlug: sample.productSlug,
       productName: offerGroupLabel(promoGroup, sample.productName),
       promoGroup,
-      browseHref: sample.isCustomizable ? `/product/${sample.productSlug}` : `/category/${sample.categorySlug}`,
+      browseHref: sample.isCustomizable ? `/product/${sample.productSlug}` : `/category/${sample.categorySlug}${sample.size ? `?size=${encodeURIComponent(sample.size)}` : ""}`,
       currentQuantity: groupUnits,
       currentFreeQuantity: free,
     };
@@ -502,14 +539,30 @@ export function evaluateCart(
   const discountTotal = roundMoney(lines.reduce((sum, l) => sum + (l.discountLineTotal ?? 0), 0));
   const payableSubtotal = roundMoney(grossSubtotal - discountTotal);
 
-  let shippingTotal = 0;
-  if (lines.length > 0 && !hasUnpricedItems) {
-    const threshold = shippingSettings.freeShippingThreshold;
-    if (threshold !== null && payableSubtotal >= threshold) {
-      shippingTotal = 0;
-    } else {
-      shippingTotal = roundMoney(Math.max(0, shippingSettings.shippingFee));
-    }
+  // Delivery and the minimum order both look at what the customer pays for items after free ones.
+  const priced = lines.length > 0 && !hasUnpricedItems;
+  const fee = roundMoney(Math.max(0, shippingSettings.shippingFee));
+  const codFreeFrom = shippingSettings.freeShippingThreshold;
+  const bankTransferFreeFrom = shippingSettings.bankTransferFreeThreshold ?? codFreeFrom;
+  const deliveryFor = (freeFrom: number | null) =>
+    !priced || (freeFrom !== null && payableSubtotal >= freeFrom) ? 0 : fee;
+  const delivery = {
+    cod: deliveryFor(codFreeFrom),
+    bankTransfer: deliveryFor(bankTransferFreeFrom),
+    fee,
+    codFreeFrom,
+    bankTransferFreeFrom,
+    bankTransferEnabled: shippingSettings.bankTransferEnabled ?? false,
+  };
+  const shippingTotal = paymentMethod === "bank_transfer" ? delivery.bankTransfer : delivery.cod;
+
+  const required = Math.max(0, shippingSettings.minOrderTotal ?? 0);
+  const missing = priced ? roundMoney(Math.max(0, required - payableSubtotal)) : 0;
+  if (missing > 0) {
+    issues.push({
+      code: "BELOW_MINIMUM",
+      message: `Minimum order is ${rupees(required)}. Add ${rupees(missing)} more to check out.`,
+    });
   }
   const finalTotal = roundMoney(payableSubtotal + shippingTotal);
 
@@ -527,9 +580,11 @@ export function evaluateCart(
       shippingTotal,
       finalTotal,
     },
+    delivery,
+    minOrder: { required, missing },
     issues,
     hasUnpricedItems,
     hasStockErrors,
-    canCheckout: lines.length > 0 && !hasUnpricedItems && !hasStockErrors,
+    canCheckout: lines.length > 0 && !hasUnpricedItems && !hasStockErrors && missing === 0,
   };
 }
