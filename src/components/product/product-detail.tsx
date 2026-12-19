@@ -15,9 +15,8 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { cn, formatPrice, oldPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
 import { LazyVideo } from "@/components/ui/lazy-video";
-import { productExtras } from "@/config/product-extras";
+import { productExtras, SIZE_CHART } from "@/config/product-extras";
 import { LiveViewers } from "./live-viewers";
-import { SizeChart } from "./size-chart";
 
 const STUDIO_SLUGS = new Set(Object.keys(PRINT_SHAPES));
 
@@ -86,13 +85,16 @@ export function ProductDetail({
   );
 
   const extras = productExtras[product.categorySlug] ?? {};
-  const activeImage = product.images[activeImgIdx] ?? product.images[0];
+  const photos: { id: string; url: string; alt: string | null }[] = product.images;
+  const gallery = extras.sizeChart ? [...photos.slice(0, 1), SIZE_CHART, ...photos.slice(1)] : photos;
+  const activeImage = gallery[activeImgIdx] ?? gallery[0];
+  const showingChart = activeImage?.id === SIZE_CHART.id;
 
   const handleSelectOption = (groupName: string, value: string) => {
     const next = { ...selectedOptions, [groupName]: value };
     setSelectedOptions(next);
     // "With chain" / "Without chain" each have their own photo: show the one just chosen.
-    const photo = product.images.findIndex((i) => i.id === variantImage(product, next)?.id);
+    const photo = gallery.findIndex((i) => i.id === variantImage(product, next)?.id);
     if (photo >= 0 && variantImage(product, next)?.id !== variantImage(product, selectedOptions)?.id) setActiveImgIdx(photo);
   };
 
@@ -161,7 +163,7 @@ export function ProductDetail({
               />
             )}
           </div>
-          {eligiblePromos.length > 0 && (
+          {eligiblePromos.length > 0 && !showingChart && (
             <span className="absolute left-4 top-4 -rotate-3 rounded-full border-2 border-ink bg-peel px-3.5 py-1.5 font-display text-xs font-black uppercase tracking-wide text-card shadow-sticker-sm">
               Buy {eligiblePromos[0].buyQuantity} Get {eligiblePromos[0].freeQuantity} Free
             </span>
@@ -173,14 +175,15 @@ export function ProductDetail({
           )}
         </div>
 
-        {product.images.length > 1 && (
+        {gallery.length > 1 && (
           <ul className="mt-4 flex gap-3 overflow-x-auto pb-1">
-            {product.images.map((img, i) => (
+            {gallery.map((img, i) => (
               <li key={img.id}>
                 <button
                   type="button"
                   onClick={() => setActiveImgIdx(i)}
-                  aria-label={`View image ${i + 1}`}
+                  aria-label={img.id === SIZE_CHART.id ? "View size chart" : `View image ${i + 1}`}
+                  aria-pressed={i === activeImgIdx}
                   className={cn(
                     "relative block h-20 w-16 overflow-hidden rounded-xl border-2 bg-paper-deep transition-all",
                     i === activeImgIdx ? "border-peel ring-2 ring-peel/30" : "border-ink/40 hover:border-ink",
@@ -303,12 +306,6 @@ export function ProductDetail({
               </div>
               ),
             )}
-          </div>
-        )}
-
-        {extras.sizeChart && (
-          <div className="mt-3">
-            <SizeChart />
           </div>
         )}
 
