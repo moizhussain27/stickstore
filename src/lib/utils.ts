@@ -5,6 +5,11 @@ export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
+/** Random id for the browser. `crypto.randomUUID` is missing on older phones and on plain http. */
+export function uid() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+}
+
 const money = new Intl.NumberFormat(siteConfig.locale, {
   style: "currency",
   currency: siteConfig.currency,
