@@ -4,6 +4,7 @@ import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { uid } from "@/lib/utils";
 
 /**
  * Real live viewer count via Supabase Realtime Presence (no database table needed).
@@ -17,7 +18,7 @@ export function LiveViewers({ productId }: { productId: string }) {
     if (!isSupabaseConfigured) return;
     const supabase = createClient();
     const channel = supabase.channel(`viewers:${productId}`, {
-      config: { presence: { key: crypto.randomUUID() } },
+      config: { presence: { key: uid() } },
     });
     channel
       .on("presence", { event: "sync" }, () => setCount(Object.keys(channel.presenceState()).length))
