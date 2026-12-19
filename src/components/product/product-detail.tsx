@@ -86,7 +86,8 @@ export function ProductDetail({
 
   const extras = productExtras[product.categorySlug] ?? {};
   const photos: { id: string; url: string; alt: string | null }[] = product.images;
-  const gallery = extras.sizeChart ? [...photos.slice(0, 1), SIZE_CHART, ...photos.slice(1)] : photos;
+  const before = (extras.sizeChart ?? 0) - 1;
+  const gallery = extras.sizeChart ? [...photos.slice(0, before), SIZE_CHART, ...photos.slice(before)] : photos;
   const activeImage = gallery[activeImgIdx] ?? gallery[0];
   const showingChart = activeImage?.id === SIZE_CHART.id;
 

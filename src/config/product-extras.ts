@@ -2,8 +2,8 @@
 export type ProductExtras = {
   /** File name in /public/videos (with a matching "-cover.webp"). */
   video?: { name: string; label: string };
-  /** Shows the size chart as the second picture. */
-  sizeChart?: boolean;
+  /** Where the size chart sits among the pictures: 2 = second, 3 = third. */
+  sizeChart?: number;
   freeTape?: boolean;
 };
 
@@ -16,11 +16,12 @@ export const SIZE_CHART = {
 export const productExtras: Record<string, ProductExtras> = {
   posters: {
     video: { name: "poster-quality", label: "Close-up of our printed posters" },
-    sizeChart: true,
+    sizeChart: 2,
     freeTape: true,
   },
   "keychains-pvc-cards": {
     video: { name: "pvc-card-quality", label: "Close-up of our PVC cards and keychains" },
-    sizeChart: true,
+    // After both photos: with chain, without chain, then the chart.
+    sizeChart: 3,
   },
 };
