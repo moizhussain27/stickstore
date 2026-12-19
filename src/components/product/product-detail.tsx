@@ -1,19 +1,23 @@
 "use client";
 
-import { Check, Gift, Minus, PackageCheck, Plus, ShoppingBag, Sparkles, Truck, Zap } from "lucide-react";
+import { Check, Gift, Minus, PackageCheck, Plus, ShoppingBag, Sparkles, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
+import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { Button } from "@/components/ui/button";
 import { PRINT_SIZES, isSizeOption } from "@/lib/catalog/sizes";
 import { PRINT_SHAPES } from "@/lib/studio/config";
-import { offerGroupFor, offerGroupLabel, splitMixAndMatch, variantSize } from "@/lib/promotions/engine";
+import { offerGroupFor, offerGroupLabel, splitMixAndMatch, variantImage, variantSize } from "@/lib/promotions/engine";
 import { useHydrated } from "@/lib/use-hydrated";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, oldPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
+import { LazyVideo } from "@/components/ui/lazy-video";
+import { productExtras } from "@/config/product-extras";
 import { LiveViewers } from "./live-viewers";
+import { SizeChart } from "./size-chart";
 
 const STUDIO_SLUGS = new Set(Object.keys(PRINT_SHAPES));
 
@@ -33,9 +37,13 @@ function extractOptionGroups(product: Product) {
 export function ProductDetail({
   product,
   promotions,
+  deliveryRules,
+  minOrderTotal,
 }: {
   product: Product;
   promotions: Promotion[];
+  deliveryRules: DeliveryRules;
+  minOrderTotal: number;
 }) {
   const { addItem, items: bagItems, closeDrawer } = useCart();
   const router = useRouter();
@@ -59,7 +67,7 @@ export function ProductDetail({
 
   const activePrice = selectedVariant?.price ?? product.basePrice;
   const formattedPrice = formatPrice(activePrice);
-  const formattedCompare = formatPrice(product.compareAtPrice);
+  const was = oldPrice(product, activePrice);
   const outOfStock = Boolean(selectedVariant?.trackStock && (selectedVariant.stock ?? 0) <= 0);
   const lowStock = Boolean(
     selectedVariant?.trackStock && selectedVariant.stock > 0 && selectedVariant.stock <= 10,
@@ -77,10 +85,15 @@ export function ProductDetail({
     [promotions, product.id],
   );
 
+  const extras = productExtras[product.categorySlug] ?? {};
   const activeImage = product.images[activeImgIdx] ?? product.images[0];
 
   const handleSelectOption = (groupName: string, value: string) => {
-    setSelectedOptions((prev) => ({ ...prev, [groupName]: value }));
+    const next = { ...selectedOptions, [groupName]: value };
+    setSelectedOptions(next);
+    // "With chain" / "Without chain" each have their own photo: show the one just chosen.
+    const photo = product.images.findIndex((i) => i.id === variantImage(product, next)?.id);
+    if (photo >= 0 && variantImage(product, next)?.id !== variantImage(product, selectedOptions)?.id) setActiveImgIdx(photo);
   };
 
   const addSelectionToBag = () => {
@@ -92,7 +105,7 @@ export function ProductDetail({
       variantId: selectedVariant.id,
       variantName: selectedVariant.name,
       promoGroup: offerGroupFor(product.promoGroup, selectedVariant.options),
-      imageUrl: product.images[0]?.url ?? null,
+      imageUrl: variantImage(product, selectedVariant.options)?.url ?? null,
       unitPrice: activePrice,
       quantity,
     });
@@ -179,6 +192,10 @@ export function ProductDetail({
             ))}
           </ul>
         )}
+
+        {extras.video && (
+          <LazyVideo name={extras.video.name} label={extras.video.label} width={720} height={900} className="mt-6 aspect-[4/5] rounded-3xl max-lg:hidden" />
+        )}
       </div>
 
       {/* Right: Product Info & Controls */}
@@ -218,8 +235,16 @@ export function ProductDetail({
           {formattedPrice ? (
             <>
               <span className="font-mono text-2xl font-bold text-ink md:text-3xl">{formattedPrice}</span>
-              {formattedCompare && (
-                <span className="font-mono text-base text-ink-mute line-through">{formattedCompare}</span>
+              {was !== null && activePrice !== null && (
+                <>
+                  <s className="font-mono text-base text-ink-mute md:text-lg">
+                    <span className="sr-only">Old price </span>
+                    {formatPrice(was)}
+                  </s>
+                  <span className="self-center rounded-full bg-peel-soft px-2.5 py-1 font-display text-xs font-extrabold text-peel">
+                    Save {Math.round((1 - activePrice / was) * 100)}%
+                  </span>
+                </>
               )}
             </>
           ) : (
@@ -279,6 +304,21 @@ export function ProductDetail({
               ),
             )}
           </div>
+        )}
+
+        {extras.sizeChart && (
+          <div className="mt-3">
+            <SizeChart />
+          </div>
+        )}
+
+        {extras.freeTape && (
+          <p className="mt-4 flex items-center gap-3 rounded-2xl bg-sun px-4 py-3 text-ink">
+            <Gift className="size-5 shrink-0" aria-hidden />
+            <span className="text-sm">
+              <strong className="font-display font-black">Free double-sided tape</strong> with every poster, ready to stick on your wall.
+            </span>
+          </p>
         )}
 
         {/* Quantity selector + live offer confirmation */}
@@ -346,7 +386,7 @@ export function ProductDetail({
             size="lg"
             disabled={outOfStock}
             onClick={handleAddToBag}
-            className="flex-1"
+            className="sm:flex-1"
           >
             {justAdded ? (
               <>
@@ -363,7 +403,7 @@ export function ProductDetail({
             )}
           </Button>
           {!outOfStock && (
-            <Button type="button" size="lg" variant="ink" onClick={handleBuyNow} className="flex-1">
+            <Button type="button" size="lg" variant="ink" onClick={handleBuyNow} className="sm:flex-1">
               <Zap className="size-5" strokeWidth={2.4} aria-hidden />
               Buy Now
             </Button>
@@ -426,15 +466,26 @@ export function ProductDetail({
           <div className="mt-6 flex items-start gap-3 rounded-2xl border border-ink/20 bg-paper-deep/70 p-4 text-xs leading-relaxed text-ink-soft">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-peel" />
             <p>
-              <strong className="text-ink">How custom printing works:</strong> Place your Cash on Delivery order first, and our team will reach out on WhatsApp to collect and confirm your photo/design before printing.
+              <strong className="text-ink">How custom printing works:</strong> Place your order first, and our team will reach out on WhatsApp to collect and confirm your photo/design before printing.
             </p>
           </div>
         )}
 
-        <div className="mt-6 flex items-center gap-2.5 text-xs font-medium text-ink-soft">
-          <Truck className="size-4 text-ink" />
-          <span>Cash on Delivery available nationwide · Flat-packed protection</span>
+        <div className="mt-6">
+          <DeliveryRulesList rules={deliveryRules} />
+          {minOrderTotal > 0 && (
+            <p className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
+              <ShoppingBag className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+              <span>
+                <strong className="text-ink">Minimum order:</strong> {formatPrice(minOrderTotal)}
+              </span>
+            </p>
+          )}
         </div>
+
+        {extras.video && (
+          <LazyVideo name={extras.video.name} label={extras.video.label} width={720} height={900} className="mt-8 aspect-[4/5] rounded-3xl lg:hidden" />
+        )}
       </div>
     </div>
   );

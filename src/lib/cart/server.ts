@@ -1,18 +1,30 @@
 import "server-only";
 
-import { getActivePromotions, getProducts, getStoreSettings } from "@/lib/catalog/queries";
-import { evaluateCart, type CartEvaluation, type CartLineInput } from "@/lib/promotions/engine";
+import { fillOffers, type FillOffer } from "@/lib/cart/fill-bag";
+import { getActivePromotions, getCollections, getProducts, getStoreSettings } from "@/lib/catalog/queries";
+import { evaluateCart, type CartEvaluation, type CartLineInput, type PaymentMethod } from "@/lib/promotions/engine";
 
 /**
  * Authoritative server-side cart validation.
  * Reused by `/api/cart/validate` and Phase 4 checkout order placement so
  * frontend-submitted prices or discounts are NEVER trusted.
  */
-export async function validateCartOnServer(items: CartLineInput[]): Promise<CartEvaluation> {
-  const [products, promotions, storeSettings] = await Promise.all([
+export async function validateCartOnServer(
+  items: CartLineInput[],
+  paymentMethod: PaymentMethod = "cod",
+): Promise<CartEvaluation & { fill: FillOffer[] }> {
+  const [products, promotions, storeSettings, collections] = await Promise.all([
     getProducts(),
     getActivePromotions(),
     getStoreSettings(),
+    getCollections(),
   ]);
-  return evaluateCart(items, products, promotions, storeSettings);
+  const evaluation = evaluateCart(
+    items,
+    products,
+    promotions,
+    { ...storeSettings, bankTransferEnabled: storeSettings.bank !== null },
+    paymentMethod,
+  );
+  return { ...evaluation, fill: fillOffers(items, { products, promotions, collections }) };
 }

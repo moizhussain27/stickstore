@@ -8,6 +8,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
+import { MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { FillTheRest } from "@/components/cart/fill-the-rest";
+import { posterZoom } from "@/lib/catalog/mockup";
 import { BrandMark } from "@/components/layout/logo";
 import { buttonClass } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
@@ -44,7 +47,9 @@ export function CartDrawer() {
 
   const evalByVariant = new Map((evaluation?.items ?? []).map((l) => [l.variantId, l]));
   const freeItems = evaluation?.freeItems ?? [];
-  const topHint = evaluation?.nextTierHints[0] ?? null;
+  // "Fill the rest" already covers its own group.
+  const filling = new Set(evaluation?.fill?.map((f) => f.promoGroup));
+  const topHint = evaluation?.nextTierHints.find((h) => !filling.has(h.promoGroup)) ?? null;
 
   return (
     <AnimatePresence>
@@ -109,6 +114,8 @@ export function CartDrawer() {
             ) : (
               <>
                 <div className="flex-1 overflow-y-auto px-5 py-4">
+                  <FillTheRest className="mb-4" />
+
                   {/* Next-tier offer nudge */}
                   {topHint && (
                     <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-peel-soft p-3.5">
@@ -210,7 +217,11 @@ export function CartDrawer() {
                                 </button>
                               </div>
                               <p className="font-mono text-sm font-bold">
-                                {payable !== null ? formatPrice(payable) : <span className="text-xs text-ink-mute">Price TBD</span>}
+                                {payable !== null ? (
+                                  <PriceWithWas price={payable} was={unitPrice !== null ? unitPrice * item.quantity : null} wasClassName="text-xs" />
+                                ) : (
+                                  <span className="text-xs text-ink-mute">Price TBD</span>
+                                )}
                               </p>
                             </div>
                           </div>
@@ -234,7 +245,7 @@ export function CartDrawer() {
                           >
                             <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg border border-card/25 bg-card/10">
                               {free.imageUrl && (
-                                <Image src={free.imageUrl} alt={free.productName} fill sizes="48px" className="object-cover" />
+                                <Image src={free.imageUrl} alt={free.productName} fill sizes="48px" className={`object-cover ${posterZoom(free.imageUrl)}`} />
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -270,19 +281,30 @@ export function CartDrawer() {
                         Items ({evaluation ? evaluation.totals.totalItemCount : totalCount})
                       </span>
                       <span className="font-mono font-medium">
-                        {evaluation && !evaluation.hasUnpricedItems
-                          ? formatPrice(evaluation.totals.grossSubtotal)
-                          : "Price TBD"}
+                        {evaluation && !evaluation.hasUnpricedItems ? (
+                          <PriceWithWas price={evaluation.totals.payableSubtotal} was={evaluation.totals.grossSubtotal} />
+                        ) : (
+                          "Price TBD"
+                        )}
                       </span>
                     </div>
 
                     {evaluation && evaluation.totals.freeItemCount > 0 && (
                       <div className="flex items-center justify-between font-medium text-peel">
-                        <span>Offer savings ({evaluation.totals.freeItemCount} free)</span>
+                        <span>You save ({evaluation.totals.freeItemCount} free)</span>
                         <span className="font-mono font-bold">
                           {evaluation.hasUnpricedItems
                             ? `${evaluation.totals.freeItemCount} free`
-                            : `-${formatPrice(evaluation.totals.discountTotal)}`}
+                            : formatPrice(evaluation.totals.discountTotal)}
+                        </span>
+                      </div>
+                    )}
+
+                    {evaluation && !evaluation.hasUnpricedItems && (
+                      <div className="flex items-center justify-between text-ink-soft">
+                        <span>Delivery</span>
+                        <span className="font-mono font-medium">
+                          {evaluation.totals.shippingTotal === 0 ? "Free" : formatPrice(evaluation.totals.shippingTotal)}
                         </span>
                       </div>
                     )}
@@ -298,11 +320,20 @@ export function CartDrawer() {
                     </div>
                   </div>
 
+                  <MinimumOrderNotice evaluation={evaluation} className="mt-3" />
+
                   <div className="mt-4 grid gap-2">
-                    <Link href="/checkout" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
-                      Checkout (Cash on Delivery)
-                      <ArrowRight className="size-4" strokeWidth={2.5} />
-                    </Link>
+                    {evaluation && evaluation.minOrder.missing > 0 ? (
+                      <Link href="/shop" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
+                        Add more items
+                        <ArrowRight className="size-4" strokeWidth={2.5} />
+                      </Link>
+                    ) : (
+                      <Link href="/checkout" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
+                        Checkout
+                        <ArrowRight className="size-4" strokeWidth={2.5} />
+                      </Link>
+                    )}
                     <Link href="/cart" onClick={closeDrawer} className={buttonClass("outline", "sm", "w-full")}>
                       View Full Bag &amp; Offers
                     </Link>

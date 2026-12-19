@@ -1,17 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { validateCartOnServer } from "@/lib/cart/server";
+import { bagLinesSchema } from "@/lib/checkout/schema";
 
-const requestSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        variantId: z.string().min(1).max(120),
-        quantity: z.number().int().min(1).max(500),
-      }),
-    )
-    .max(100),
-});
+const requestSchema = z.object({ items: bagLinesSchema });
 
 /**
  * POST /api/cart/validate

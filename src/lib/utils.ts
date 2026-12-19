@@ -20,3 +20,12 @@ export function fromPrice(basePrice: number | null, variants: { price: number | 
   const prices = variants.map((v) => v.price ?? basePrice).filter((p): p is number => p !== null);
   return prices.length ? Math.min(...prices) : null;
 }
+
+/**
+ * The crossed-out old price for a product at `price`, or null. The old price belongs to the
+ * product's main price, so sizes/options with their own price don't show it.
+ */
+export function oldPrice(product: { basePrice: number | null; compareAtPrice: number | null }, price: number | null) {
+  const { basePrice, compareAtPrice } = product;
+  return price !== null && price === basePrice && compareAtPrice !== null && compareAtPrice > price ? compareAtPrice : null;
+}

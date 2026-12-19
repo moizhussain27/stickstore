@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { offerLabelFor } from "@/components/home/product-rail";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductGrid } from "@/components/product/product-grid";
 import { getActivePromotions, getCollectionBySlug, getCollections } from "@/lib/catalog/queries";
 import { cn } from "@/lib/utils";
 
@@ -87,13 +86,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
           </p>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
-          {products.map((p, i) => (
-            <li key={p.id}>
-              <ProductCard product={p} index={i} offerLabel={offerLabelFor(p.id, promotions)} />
-            </li>
-          ))}
-        </ul>
+        <ProductGrid products={products} promotions={promotions} />
       )}
     </section>
   );

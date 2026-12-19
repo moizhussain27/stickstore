@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ShopCatalog } from "@/components/shop/shop-catalog";
-import { getActivePromotions, getCategories, getProducts } from "@/lib/catalog/queries";
+import { getWelcomeOffer } from "@/lib/catalog/welcome-offer";
+import { getActivePromotions, getCategories, getCollections, getProducts } from "@/lib/catalog/queries";
 
 export async function generateStaticParams() {
   const categories = await getCategories();
@@ -24,14 +25,26 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [categories, products, promotions] = await Promise.all([
+  const [categories, products, promotions, offer, collections] = await Promise.all([
     getCategories(),
     getProducts(),
     getActivePromotions(),
+    getWelcomeOffer(),
+    getCollections(),
   ]);
 
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
+
+  // Main themes with designs in this category; a theme includes its own sub-themes (Anime → Naruto).
+  const here = new Set(products.filter((p) => p.categorySlug === slug).map((p) => p.id));
+  const themes = collections
+    .filter((c) => !c.parentId)
+    .map((c) => {
+      const family = collections.filter((x) => x.id === c.id || x.parentId === c.id);
+      return { slug: c.slug, name: c.name, productIds: [...new Set(family.flatMap((x) => x.productIds))].filter((id) => here.has(id)) };
+    })
+    .filter((t) => t.productIds.length > 0);
 
   return (
     <section className="container-x pb-24 pt-8 md:pb-32 md:pt-12">
@@ -56,6 +69,15 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </p>
       </header>
 
+      {offer && slug === "posters" && (
+        <p className="mb-8 rounded-2xl bg-sun px-5 py-4 text-sm text-ink sm:text-base">
+          <strong className="font-display font-black">
+            Get {offer.total}, pay for {offer.buy}.
+          </strong>{" "}
+          Add a few you love and tap “Fill the rest”. We&apos;ll pick the others for you.
+        </p>
+      )}
+
       <Suspense
         fallback={
           <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
@@ -70,6 +92,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           categories={categories}
           promotions={promotions}
           lockedCategorySlug={slug}
+          themes={themes}
         />
       </Suspense>
     </section>

@@ -29,7 +29,7 @@ export function OffersStack({
   excluded,
 }: {
   offers: OfferTicket[];
-  eligible: { name: string; slug: string }[];
+  eligible: { name: string; href: string }[];
   excluded: string[];
 }) {
   const root = useRef<HTMLElement>(null);
@@ -154,9 +154,9 @@ export function OffersStack({
             {eligible.length > 0 && (
               <ul className="mt-5 flex flex-wrap gap-2" aria-label="Eligible products">
                 {eligible.map((p) => (
-                  <li key={p.slug}>
+                  <li key={p.href}>
                     <Link
-                      href={`/product/${p.slug}`}
+                      href={p.href}
                       className="inline-flex rounded-full border border-card/40 px-3.5 py-1.5 text-xs font-semibold text-card transition-colors hover:bg-card hover:text-ink"
                     >
                       {p.name}
@@ -166,7 +166,7 @@ export function OffersStack({
               </ul>
             )}
           </div>
-          <div className="md:col-span-5 md:justify-self-end md:self-end">
+          <div className="flex flex-wrap gap-3 md:col-span-5 md:justify-self-end md:self-end">
             <ButtonLink href="/shop?offers=1" variant="ink" size="lg">
               Shop offer items
               <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" strokeWidth={2.5} />

@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createPublicClient } from "@/lib/supabase/server";
+import { mapStoreSettings, type StoreSettings } from "@/lib/store-settings";
 import { seedCategories, seedProducts, seedPromotions } from "./seed-data";
 import type { Category, Collection, Product, Promotion } from "@/types/catalog";
 
@@ -184,6 +185,7 @@ export async function getActivePromotions(): Promise<Promotion[]> {
       description: p.description,
       buyQuantity: p.buy_quantity,
       freeQuantity: p.free_quantity,
+      endsAt: p.ends_at,
       productIds: (p.promotion_products ?? []).map((x: Row) => x.product_id),
     }));
 }
@@ -209,26 +211,16 @@ export async function getProductBySlug(slug: string) {
   return (await getProducts()).find((p) => p.slug === slug) ?? null;
 }
 
-export async function getStoreSettings(): Promise<{
-  shippingFee: number;
-  freeShippingThreshold: number | null;
-}> {
+export async function getStoreSettings(): Promise<StoreSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(CATALOG_TAG);
-  if (!isSupabaseConfigured) return { shippingFee: 0, freeShippingThreshold: null };
+  if (!isSupabaseConfigured) return mapStoreSettings(null);
 
-  const { data, error } = await createPublicClient()
-    .from("store_settings")
-    .select("shipping_fee, free_shipping_threshold")
-    .eq("id", 1)
-    .maybeSingle();
-  if (error || !data) return { shippingFee: 0, freeShippingThreshold: null };
-  return {
-    shippingFee: Number(data.shipping_fee ?? 0),
-    freeShippingThreshold:
-      data.free_shipping_threshold === null ? null : Number(data.free_shipping_threshold),
-  };
+  // "*" so this works both before and after the order-rules migration.
+  const { data, error } = await createPublicClient().from("store_settings").select("*").eq("id", 1).maybeSingle();
+  if (error) throw new Error(`getStoreSettings: ${error.message}`);
+  return mapStoreSettings(data);
 }
 
 // ─── Themed collections (Cars, Anime → Dragon Ball …, Sports) ───────────────

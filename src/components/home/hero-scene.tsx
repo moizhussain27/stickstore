@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight, Banknote, Camera, Gift } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
 import { ButtonLink } from "@/components/ui/button";
@@ -50,6 +50,17 @@ const prints: FloatingPrint[] = [
     tape: true,
   },
 ];
+
+function Perk({ icon: Icon, tone, className, children }: { icon: typeof Gift; tone: string; className?: string; children: React.ReactNode }) {
+  return (
+    <li className={cn("anim-fade-up inline-flex items-center gap-2 rounded-xl border border-line bg-card py-1.5 pl-1.5 pr-3 text-xs font-semibold shadow-paper", className)}>
+      <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-lg", tone)}>
+        <Icon className="size-4" />
+      </span>
+      {children}
+    </li>
+  );
+}
 
 /**
  * Cinematic opening. On large screens (motion allowed) the stage is sticky for ~110vh:
@@ -156,7 +167,11 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
               data-line="2"
               className="block overflow-hidden pb-[0.04em] text-peel scene:absolute scene:right-[max(2.5rem,calc((100vw-88rem)/2+2.5rem))] scene:top-[30.5vh]"
             >
-              <span className="anim-rise block [animation-delay:200ms]">yours.</span>
+              <span className="anim-rise relative isolate inline-block [animation-delay:200ms]">
+                {/* Marker swipe behind the word */}
+                <span aria-hidden className="anim-swipe absolute inset-x-0 bottom-[0.02em] -z-10 h-[0.2em] -rotate-1 rounded-full bg-sun" />
+                yours.
+              </span>
             </span>
           </h1>
 
@@ -182,11 +197,12 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
 
           <ul
             data-fade
-            className="mt-8 hidden flex-col gap-2 text-right text-sm font-medium text-ink-soft scene:absolute scene:right-[max(2.5rem,calc((100vw-88rem)/2+2.5rem))] scene:top-[66vh] scene:mt-0 xl:scene:flex"
+            className="mt-6 flex flex-wrap gap-2 scene:absolute scene:right-[max(2.5rem,calc((100vw-88rem)/2+2.5rem))] scene:top-[62vh] scene:mt-0 scene:hidden scene:flex-col scene:items-end xl:scene:flex"
           >
-            <li className="anim-fade-up [animation-delay:620ms]">Cash on Delivery</li>
-            {offerLine && <li className="anim-fade-up [animation-delay:680ms]">{offerLine}</li>}
-            <li className="anim-fade-up mt-5 inline-flex items-center justify-end gap-2 font-display text-xs font-bold uppercase tracking-[0.16em] text-ink [animation-delay:760ms]">
+            <Perk icon={Banknote} tone="bg-leaf text-card" className="[animation-delay:620ms]">Cash on Delivery</Perk>
+            <Perk icon={Camera} tone="bg-peel text-card" className="[animation-delay:690ms]">Made from your photo</Perk>
+            {offerLine && <Perk icon={Gift} tone="bg-sun text-ink" className="[animation-delay:760ms]">{offerLine}</Perk>}
+            <li className="anim-fade-up mt-5 hidden items-center justify-end gap-2 font-display text-xs font-bold uppercase tracking-[0.16em] text-ink [animation-delay:860ms] scene:inline-flex">
               Scroll to explore
               <ArrowDown className="anim-cue size-4" strokeWidth={2.5} aria-hidden />
             </li>

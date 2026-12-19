@@ -4,8 +4,8 @@ import { Search, SlidersHorizontal, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { offerLabelFor } from "@/components/home/product-rail";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductGrid } from "@/components/product/product-grid";
+import { choose } from "@/components/product/quick-add";
 import { Button } from "@/components/ui/button";
 import { cn, fromPrice } from "@/lib/utils";
 import type { Category, Product, Promotion } from "@/types/catalog";
@@ -17,12 +17,15 @@ export function ShopCatalog({
   categories,
   promotions,
   lockedCategorySlug,
+  themes = [],
 }: {
   products: Product[];
   categories: Category[];
   promotions: Promotion[];
   /** When rendered on /category/[slug], lock category filtering and show navigation links instead. */
   lockedCategorySlug?: string;
+  /** Themes to filter a locked category by (Anime, Cars…). */
+  themes?: { slug: string; name: string; productIds: string[] }[];
 }) {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
@@ -32,6 +35,7 @@ export function ShopCatalog({
 
   const [query, setQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [theme, setTheme] = useState("all");
   const [offersOnly, setOffersOnly] = useState(searchParams.get("offers") === "1");
   const [sort, setSort] = useState<SortKey>(initialSort);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -40,16 +44,30 @@ export function ShopCatalog({
     if (shouldFocus) searchInputRef.current?.focus();
   }, [shouldFocus]);
 
+  // "?size=A5" (from the offer) sets every card to that size.
+  const size = searchParams.get("size");
+  useEffect(() => {
+    if (size) choose("Size", size);
+  }, [size]);
+
   const promoProductIds = useMemo(() => new Set(promotions.flatMap((p) => p.productIds)), [promotions]);
+
+  // The offer filter only helps where some products have an offer and others don't.
+  const offersVary = useMemo(() => {
+    const listed = products.filter((p) => !lockedCategorySlug || p.categorySlug === lockedCategorySlug);
+    return new Set(listed.map((p) => promoProductIds.has(p.id))).size > 1;
+  }, [products, lockedCategorySlug, promoProductIds]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const inTheme = theme === "all" ? null : new Set(themes.find((t) => t.slug === theme)?.productIds);
     const list = products.filter((p) => {
       if (lockedCategorySlug) {
         if (p.categorySlug !== lockedCategorySlug) return false;
       } else if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) {
         return false;
       }
+      if (inTheme && !inTheme.has(p.id)) return false;
       if (offersOnly && !promoProductIds.has(p.id)) return false;
       if (!q) return true;
       return (
@@ -75,13 +93,14 @@ export function ShopCatalog({
       return Number(b.isFeatured) - Number(a.isFeatured);
     });
     return sorted;
-  }, [products, lockedCategorySlug, selectedCategory, offersOnly, query, sort, promoProductIds]);
+  }, [products, lockedCategorySlug, selectedCategory, theme, themes, offersOnly, query, sort, promoProductIds]);
 
-  const hasActiveFilters = Boolean(query.trim() || (!lockedCategorySlug && selectedCategory !== "all") || offersOnly);
+  const hasActiveFilters = Boolean(query.trim() || (!lockedCategorySlug && selectedCategory !== "all") || theme !== "all" || offersOnly);
 
   const resetFilters = () => {
     setQuery("");
     if (!lockedCategorySlug) setSelectedCategory("all");
+    setTheme("all");
     setOffersOnly(false);
     setSort("featured");
   };
@@ -120,18 +139,20 @@ export function ShopCatalog({
 
           {/* Offer toggle + Sort */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setOffersOnly((v) => !v)}
-              aria-pressed={offersOnly}
-              className={cn(
-                "inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink px-4 font-display text-xs font-bold uppercase tracking-wider transition-colors",
-                offersOnly ? "bg-peel text-card" : "bg-paper text-ink hover:bg-ink hover:text-card",
-              )}
-            >
-              <Tag className="size-3.5" />
-              Offer Eligible
-            </button>
+            {offersVary && (
+              <button
+                type="button"
+                onClick={() => setOffersOnly((v) => !v)}
+                aria-pressed={offersOnly}
+                className={cn(
+                  "inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink px-4 font-display text-xs font-bold uppercase tracking-wider transition-colors",
+                  offersOnly ? "bg-peel text-card" : "bg-paper text-ink hover:bg-ink hover:text-card",
+                )}
+              >
+                <Tag className="size-3.5" />
+                Offer Eligible
+              </button>
+            )}
 
             <div className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-paper px-3.5">
               <SlidersHorizontal className="size-3.5 text-ink-soft" />
@@ -154,9 +175,26 @@ export function ShopCatalog({
           </div>
         </div>
 
-        {/* Category pills */}
+        {/* Themes of this category, or the categories */}
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          {lockedCategorySlug ? (
+          {lockedCategorySlug && themes.length > 1 ? (
+            <div role="group" aria-label="Theme" className="flex flex-wrap gap-2">
+              {[{ slug: "all", name: "All" }, ...themes].map((t) => (
+                <button
+                  key={t.slug}
+                  type="button"
+                  aria-pressed={theme === t.slug}
+                  onClick={() => setTheme(t.slug)}
+                  className={cn(
+                    "min-h-10 rounded-full border-2 border-ink px-4 font-display text-sm font-bold transition-colors",
+                    theme === t.slug ? "bg-ink text-card" : "bg-paper text-ink hover:bg-ink hover:text-card",
+                  )}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          ) : lockedCategorySlug ? (
             <>
               <Link
                 href="/shop"
@@ -231,13 +269,10 @@ export function ShopCatalog({
 
       {/* Product grid */}
       {filtered.length > 0 ? (
-        <ul className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
-          {filtered.map((product, i) => (
-            <li key={product.id}>
-              <ProductCard product={product} index={i} offerLabel={offerLabelFor(product.id, promotions)} />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-6">
+          {/* A new search or filter starts again from the first page. */}
+          <ProductGrid key={`${query}|${selectedCategory}|${theme}|${offersOnly}|${sort}`} products={filtered} promotions={promotions} />
+        </div>
       ) : (
         <div className="mt-10 rounded-3xl border-2 border-ink bg-card px-6 py-16 text-center shadow-sticker-sm">
           <p className="font-display text-2xl font-black">No matching products found.</p>

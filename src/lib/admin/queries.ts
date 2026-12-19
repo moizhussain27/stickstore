@@ -1,5 +1,6 @@
 import "server-only";
 
+import { mapStoreSettings } from "@/lib/store-settings";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "./auth";
 
@@ -87,6 +88,7 @@ export type AdminOrderSummary = {
   phone: string;
   city: string;
   total: number;
+  paymentMethod: string;
   itemCount: number;
   createdAt: string;
 };
@@ -110,7 +112,6 @@ export type AdminOrder = AdminOrderSummary & {
   address: string;
   postalCode: string | null;
   notes: string | null;
-  paymentMethod: string;
   subtotal: number;
   discountTotal: number;
   shippingTotal: number;
@@ -228,10 +229,13 @@ export async function listPromotions(): Promise<AdminPromotion[]> {
 
 export async function getStoreSettings() {
   const supabase = await db();
-  const { data } = await supabase.from("store_settings").select("shipping_fee, free_shipping_threshold, updated_at").eq("id", 1).maybeSingle();
+  const { data } = await supabase.from("store_settings").select("*").eq("id", 1).maybeSingle();
   return {
-    shippingFee: Number(data?.shipping_fee ?? 0),
-    freeShippingThreshold: num(data?.free_shipping_threshold),
+    ...mapStoreSettings(data),
+    // Raw values, so half-filled bank details still show in the form.
+    bankName: (data?.bank_name as string | null | undefined) ?? "",
+    bankAccountTitle: (data?.bank_account_title as string | null | undefined) ?? "",
+    bankAccountNumber: (data?.bank_account_number as string | null | undefined) ?? "",
     updatedAt: (data?.updated_at as string | undefined) ?? null,
   };
 }
@@ -246,6 +250,7 @@ function mapSummary(o: Row): AdminOrderSummary {
     phone: o.phone,
     city: o.city,
     total: Number(o.total),
+    paymentMethod: o.payment_method ?? "cod",
     itemCount: (o.order_items ?? []).reduce((s: number, i: Row) => s + (i.quantity ?? 0), 0),
     createdAt: o.created_at,
   };
@@ -257,7 +262,7 @@ export async function listOrders({ q, status, page = 1 }: { q?: string; status?:
   const supabase = await db();
   let query = supabase
     .from("orders")
-    .select("id, order_number, status, customer_name, phone, city, total, created_at, order_items ( quantity )", { count: "exact" })
+    .select("id, order_number, status, payment_method, customer_name, phone, city, total, created_at, order_items ( quantity )", { count: "exact" })
     .order("created_at", { ascending: false });
 
   if (status && (ORDER_STATUSES as string[]).includes(status)) query = query.eq("status", status);
@@ -296,7 +301,6 @@ export async function getOrder(id: string): Promise<AdminOrder | null> {
     address: o.address,
     postalCode: o.postal_code,
     notes: o.notes,
-    paymentMethod: o.payment_method,
     subtotal: Number(o.subtotal),
     discountTotal: Number(o.discount_total),
     shippingTotal: Number(o.shipping_total),
@@ -338,7 +342,7 @@ export async function getDashboard(): Promise<DashboardData> {
     supabase.rpc("admin_dashboard_stats"),
     supabase
       .from("orders")
-      .select("id, order_number, status, customer_name, phone, city, total, created_at, order_items ( quantity )")
+      .select("id, order_number, status, payment_method, customer_name, phone, city, total, created_at, order_items ( quantity )")
       .order("created_at", { ascending: false })
       .limit(8),
     supabase
