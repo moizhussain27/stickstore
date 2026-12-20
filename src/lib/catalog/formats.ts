@@ -49,5 +49,5 @@ export function categoryFormats(products: Product[]): FormatChip[] {
   const keys = [...new Set(product.variants.flatMap((v) => Object.keys(v.options)))];
   const optionValues = keys.flatMap((k) => [...new Set(product.variants.map((v) => v.options[k]).filter(Boolean))]);
   const labels = optionValues.length ? optionValues : product.variants.map((v) => v.name);
-  return labels.map((label) => ({ label: titleCase(label), href }));
+  return labels.slice(0, MAX_NAMED).map((label) => ({ label: titleCase(label), href }));
 }

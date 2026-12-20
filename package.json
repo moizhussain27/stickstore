@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/promotions/engine.test.mjs src/lib/catalog/fill-random.test.mjs src/lib/cart/fill-bag.test.mjs src/lib/catalog/stickers.test.mjs",
+    "test": "node --test src/lib/promotions/engine.test.mjs src/lib/catalog/fill-random.test.mjs src/lib/cart/fill-bag.test.mjs src/lib/catalog/stickers.test.mjs src/lib/catalog/coloring-books.test.mjs",
     "db:seed-sql": "node scripts/generate-seed.mjs"
   },
   "dependencies": {

@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
-import { MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { MinimumOrderNotice, PriceWithWas, TooFewBooksNotice, moreBooksHref, tooFewBooks } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -324,9 +324,15 @@ export function CartDrawer() {
                   </div>
 
                   <MinimumOrderNotice evaluation={evaluation} className="mt-3" />
+                  <TooFewBooksNotice evaluation={evaluation} className="mt-3" />
 
                   <div className="mt-4 grid gap-2">
-                    {evaluation && evaluation.minOrder.missing > 0 ? (
+                    {tooFewBooks(evaluation) ? (
+                      <Link href={moreBooksHref(evaluation)} onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
+                        Pick more books
+                        <ArrowRight className="size-4" strokeWidth={2.5} />
+                      </Link>
+                    ) : evaluation && evaluation.minOrder.missing > 0 ? (
                       <Link href="/shop" onClick={closeDrawer} className={buttonClass("primary", "md", "w-full")}>
                         Add more items
                         <ArrowRight className="size-4" strokeWidth={2.5} />

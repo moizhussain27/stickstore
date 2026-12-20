@@ -9,8 +9,8 @@ import type { Product, Promotion } from "@/types/catalog";
  * 1. Offers ONLY apply to products that:
  *    - have a non-null `promoGroup` (explicit product type), AND
  *    - are explicitly attached to an active `Promotion` (`promotion.productIds`).
- * 2. Excluded products (Coloring Books, Mix Packs) have
- *    `promoGroup = null` and are never eligible.
+ * 2. Excluded products are never eligible: Mix Packs have `promoGroup = null`, and Coloring
+ *    Books have a group only for their five-book minimum, with no offer attached.
  * 3. MIX & MATCH: eligibility is calculated per offer group (promoGroup + size),
  *    pooling every design of that type — Frieza A4 + Gohan A4 count together —
  *    but NEVER across different product types or sizes:
@@ -63,7 +63,8 @@ export type CartIssueCode =
   | "PRICE_NOT_CONFIGURED"
   | "OUT_OF_STOCK"
   | "INSUFFICIENT_STOCK"
-  | "BELOW_MINIMUM";
+  | "BELOW_MINIMUM"
+  | "TOO_FEW_BOOKS";
 
 export type CartIssue = {
   code: CartIssueCode;
@@ -168,6 +169,10 @@ export type CartEvaluation = {
 };
 
 const MAX_QTY_PER_LINE = 500;
+
+/** Coloring books are printed to order in sets: at least this many per order, in any mix of titles and sizes. */
+export const COLORING_GROUP = "coloring-book";
+export const MIN_COLORING_BOOKS = 5;
 
 const rupees = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
@@ -567,6 +572,16 @@ export function evaluateCart(
       message: `Minimum order is ${rupees(required)}. Add ${rupees(missing)} more to check out.`,
     });
   }
+
+  const books = lines.reduce((sum, l) => sum + (l.promoGroup?.split(":")[0] === COLORING_GROUP ? l.totalQuantity : 0), 0);
+  const tooFewBooks = books > 0 && books < MIN_COLORING_BOOKS;
+  if (tooFewBooks) {
+    const more = MIN_COLORING_BOOKS - books;
+    issues.push({
+      code: "TOO_FEW_BOOKS",
+      message: `Coloring books start at ${MIN_COLORING_BOOKS} per order. Add ${more} more ${more === 1 ? "book" : "books"}, or take ${books === 1 ? "it" : "them"} out.`,
+    });
+  }
   const finalTotal = roundMoney(payableSubtotal + shippingTotal);
 
   return {
@@ -588,6 +603,6 @@ export function evaluateCart(
     issues,
     hasUnpricedItems,
     hasStockErrors,
-    canCheckout: lines.length > 0 && !hasUnpricedItems && !hasStockErrors && missing === 0,
+    canCheckout: lines.length > 0 && !hasUnpricedItems && !hasStockErrors && missing === 0 && !tooFewBooks,
   };
 }

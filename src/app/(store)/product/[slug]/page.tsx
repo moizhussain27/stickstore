@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductRail } from "@/components/home/product-rail";
+import { BookPicker } from "@/components/product/book-picker";
 import { ProductDetail } from "@/components/product/product-detail";
 import { StickerSheet } from "@/components/product/sticker-sheet";
+import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { RecentOrderToast } from "@/components/product/recent-order-toast";
 import { getActivePromotions, getCollections, getProductBySlug, getProducts, getStoreSettings, isListed } from "@/lib/catalog/queries";
@@ -47,7 +49,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const closeness = (p: (typeof next)[number]) => (theme?.productIds.includes(p.id) ? 2 : 0) + (p.categorySlug === product.categorySlug ? 1 : 0);
   const related = [3, 2, 1, 0].flatMap((n) => next.filter((p) => closeness(p) === n)).slice(0, 4);
 
-  const Detail = isStickerSheet(product) ? StickerSheet : ProductDetail;
+  const Detail = isColoringBooks(product) ? BookPicker : isStickerSheet(product) ? StickerSheet : ProductDetail;
 
   return (
     <>

@@ -1,5 +1,5 @@
 import { Landmark, Truck } from "lucide-react";
-import type { CartEvaluation } from "@/lib/promotions/engine";
+import { COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 
 export type DeliveryRules = Pick<
@@ -55,6 +55,23 @@ export function MinimumOrderNotice({ evaluation, className }: { evaluation: Cart
     </div>
   );
 }
+
+/** Says how many coloring books are still missing. Renders nothing otherwise. */
+export function TooFewBooksNotice({ evaluation, className }: { evaluation: CartEvaluation | null; className?: string }) {
+  const issue = tooFewBooks(evaluation);
+  if (!issue) return null;
+  return (
+    <p role="status" className={cn("rounded-2xl bg-peel-soft p-3.5 text-xs font-medium text-ink", className)}>
+      {issue.message}
+    </p>
+  );
+}
+
+export const tooFewBooks = (evaluation: CartEvaluation | null | undefined) => evaluation?.issues.find((i) => i.code === "TOO_FEW_BOOKS");
+
+/** Where to pick more coloring books: the page the ones in the bag came from. */
+export const moreBooksHref = (evaluation: CartEvaluation | null | undefined) =>
+  `/product/${evaluation?.items.find((i) => i.promoGroup?.split(":")[0] === COLORING_GROUP)?.productSlug ?? "coloring-book-pack"}`;
 
 /** A price with the old one crossed out beside it. `was` shows only when it's higher. */
 export function PriceWithWas({

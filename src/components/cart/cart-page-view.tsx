@@ -17,7 +17,7 @@ import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
 import { itemPayable } from "@/lib/cart/allocate";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
-import { DeliveryRulesList, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { DeliveryRulesList, MinimumOrderNotice, PriceWithWas, moreBooksHref, tooFewBooks } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -399,7 +399,11 @@ export function CartPageView() {
 
           {/* Checkout CTA */}
           <div className="mt-6">
-            {evaluation && evaluation.minOrder.missing > 0 ? (
+            {tooFewBooks(evaluation) ? (
+              <ButtonLink href={moreBooksHref(evaluation)} size="lg" className="w-full">
+                Pick more books
+              </ButtonLink>
+            ) : evaluation && evaluation.minOrder.missing > 0 ? (
               <ButtonLink href="/shop" size="lg" className="w-full">
                 Add more items
               </ButtonLink>
