@@ -163,6 +163,7 @@ export function CartPageView() {
             {items.map((item) => {
               const line = evalByVariant.get(item.variantId);
               const unitPrice = line ? line.unitPrice : item.unitPrice;
+              const listPrice = line?.listPrice ?? unitPrice;
               const payable = line ? itemPayable(item, items, line) : unitPrice !== null ? unitPrice * item.quantity : null;
               const lineIssues = issues.filter((i) => i.variantId === item.variantId);
 
@@ -236,13 +237,15 @@ export function CartPageView() {
                         <div className="text-right">
                           <p className="font-mono text-base font-bold">
                             {payable !== null ? (
-                              <PriceWithWas price={payable} was={unitPrice !== null ? unitPrice * item.quantity : null} wasClassName="text-sm" />
+                              <PriceWithWas price={payable} was={listPrice !== null ? listPrice * item.quantity : null} wasClassName="text-sm" />
                             ) : (
                               <span className="text-sm text-ink-mute">Price TBD</span>
                             )}
                           </p>
                           {unitPrice !== null && (
-                            <p className="font-mono text-xs text-ink-mute">{formatPrice(unitPrice)} each</p>
+                            <p className="font-mono text-xs text-ink-mute">
+                              <PriceWithWas price={unitPrice} was={listPrice} /> each
+                            </p>
                           )}
                         </div>
                       </div>

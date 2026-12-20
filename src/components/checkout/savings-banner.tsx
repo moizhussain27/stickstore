@@ -51,9 +51,11 @@ export function SavingsBanner({ evaluation }: { evaluation: CartEvaluation | nul
           <p className="inline-block whitespace-nowrap rounded-full bg-ink px-4 py-2 font-display text-base font-extrabold tracking-tight sm:text-lg">
             You save {formatPrice(saved)}
           </p>
-          <p className="mt-2.5 font-display text-sm font-bold text-ink sm:text-base">
-            {freeItemCount} of your {totalItemCount} items {freeItemCount === 1 ? "is" : "are"} free.
-          </p>
+          {freeItemCount > 0 && (
+            <p className="mt-2.5 font-display text-sm font-bold text-ink sm:text-base">
+              {freeItemCount} of your {totalItemCount} items {freeItemCount === 1 ? "is" : "are"} free.
+            </p>
+          )}
         </div>
       </div>
 

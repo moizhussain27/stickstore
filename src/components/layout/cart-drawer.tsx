@@ -163,6 +163,7 @@ export function CartDrawer() {
                     {items.map((item) => {
                       const line = evalByVariant.get(item.variantId);
                       const unitPrice = line ? line.unitPrice : item.unitPrice;
+                      const listPrice = line?.listPrice ?? unitPrice;
                       const payable = line ? itemPayable(item, items, line) : unitPrice !== null ? unitPrice * item.quantity : null;
 
                       return (
@@ -219,7 +220,7 @@ export function CartDrawer() {
                               </div>
                               <p className="font-mono text-sm font-bold">
                                 {payable !== null ? (
-                                  <PriceWithWas price={payable} was={unitPrice !== null ? unitPrice * item.quantity : null} wasClassName="text-xs" />
+                                  <PriceWithWas price={payable} was={listPrice !== null ? listPrice * item.quantity : null} wasClassName="text-xs" />
                                 ) : (
                                   <span className="text-xs text-ink-mute">Price TBD</span>
                                 )}
@@ -292,9 +293,9 @@ export function CartDrawer() {
                       </span>
                     </div>
 
-                    {evaluation && evaluation.totals.freeItemCount > 0 && (
+                    {evaluation && (evaluation.totals.freeItemCount > 0 || evaluation.totals.discountTotal > 0) && (
                       <div className="flex items-center justify-between font-medium text-peel">
-                        <span>You save ({evaluation.totals.freeItemCount} free)</span>
+                        <span>You save{evaluation.totals.freeItemCount > 0 && ` (${evaluation.totals.freeItemCount} free)`}</span>
                         <span className="font-mono font-bold">
                           {evaluation.hasUnpricedItems
                             ? `${evaluation.totals.freeItemCount} free`

@@ -4,7 +4,7 @@ import { Minus, Plus, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
-import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
+import { DeliveryRulesList, PriceWithWas, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
 import { LazyVideo } from "@/components/ui/lazy-video";
@@ -25,6 +25,7 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
   const inBag = items.filter((i) => i.promoGroup === COLORING_GROUP).reduce((n, i) => n + i.quantity, 0);
   const toGo = Math.max(0, BOOK_SET - inBag - count);
   const total = chosen.reduce((n, o) => n + picked[o.variantId] * bookPrice(o.price, inBag + count), 0);
+  const was = chosen.reduce((n, o) => n + picked[o.variantId] * o.price, 0);
   const each = books.length ? Math.min(...books.map((b) => b.price)) : null;
 
   // The WhatsApp button moves up, off this page's bar.
@@ -84,7 +85,15 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
               </dd>
             </div>
             <div className="flex-1 px-4 text-center">
-              <dt className="text-sm">{BOOK_SET} or more</dt>
+              <dt className="text-sm">
+                {BOOK_SET} or more
+                {each !== null && bookPrice(each, BOOK_SET) < each && (
+                  <s className="ml-2 font-display font-bold">
+                    <span className="sr-only">instead of </span>
+                    {formatPrice(each)}
+                  </s>
+                )}
+              </dt>
               <dd className="mt-1 font-display text-2xl font-black leading-none">
                 {formatPrice(bookPrice(each, BOOK_SET))} <span className="text-sm font-bold">each</span>
               </dd>
@@ -155,8 +164,19 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
             ))}
           </div>
           <p role="status" className="min-w-0 flex-1 text-sm leading-snug">
-            <strong className="block font-display text-base">{count === 0 ? "No books picked" : `${count} ${count === 1 ? "book" : "books"}, ${formatPrice(total)}`}</strong>
-            {toGo > 0 ? `${toGo} more for a free color box` : "Free color box included"}
+            <strong className="block font-display text-base">
+              {count === 0 ? (
+                "No books picked"
+              ) : (
+                <>
+                  {count} {count === 1 ? "book" : "books"}, <PriceWithWas price={total} was={was} wasClassName="text-sm text-card/75" />
+                </>
+              )}
+            </strong>
+            {was > total && <span className="font-bold text-sun">You save {formatPrice(was - total)}. </span>}
+            {toGo > 0
+              ? `${toGo} more for a free color box${each !== null && bookPrice(each, BOOK_SET) < each ? ` and ${formatPrice(bookPrice(each, BOOK_SET))} each` : ""}`
+              : "Free color box included"}
           </p>
           <Button type="button" size="lg" onClick={addAll} disabled={count === 0} className="shrink-0 max-sm:px-5">
             Add to bag

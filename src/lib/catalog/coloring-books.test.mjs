@@ -20,6 +20,13 @@ describe("coloring books", () => {
     assert.deepEqual(check({ Naruto: 3, "One Piece": 2 }).items.map((i) => i.unitPrice), [270, 270]);
   });
 
+  it("shows the full price and the saving from five books on", () => {
+    const five = check({ Naruto: 3, "One Piece": 2 }).totals;
+    assert.deepEqual([five.grossSubtotal, five.discountTotal, five.payableSubtotal], [1400, 50, 1350]);
+    const four = check({ Naruto: 4 }).totals;
+    assert.deepEqual([four.grossSubtotal, four.discountTotal, four.payableSubtotal], [1120, 0, 1120]);
+  });
+
   it("sells a single book when the rest of the bag reaches the minimum order", () => {
     const one = check({ Naruto: 1 });
     assert.equal(one.canCheckout, false);

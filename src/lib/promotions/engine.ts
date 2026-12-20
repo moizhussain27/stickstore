@@ -86,12 +86,14 @@ export type EvaluatedCartLine = {
   imageUrl: string | null;
   isCustomizable: boolean;
   unitPrice: number | null;
+  /** Catalogue price of one, before the lower price for a set of coloring books. */
+  listPrice: number | null;
   paidQuantity: number;
   freeQuantity: number;
   totalQuantity: number;
   /** Gross retail value of (paid + free) items. Null if unpriced. */
   grossLineTotal: number | null;
-  /** Discount value granted by free items. Null if unpriced. */
+  /** What free items and the book set price take off. Null if unpriced. */
   discountLineTotal: number | null;
   /** Payable amount for this line (`paidQuantity * unitPrice`). Null if unpriced. */
   payableLineTotal: number | null;
@@ -401,11 +403,12 @@ export function evaluateCart(
       imageUrl: variantImage(product, variant.options)?.url ?? null,
       isCustomizable: product.isCustomizable,
       unitPrice,
+      listPrice,
       paidQuantity,
       freeQuantity: 0,
       totalQuantity: paidQuantity,
-      grossLineTotal: unitPrice !== null ? roundMoney(unitPrice * paidQuantity) : null,
-      discountLineTotal: unitPrice !== null ? 0 : null,
+      grossLineTotal: listPrice !== null ? roundMoney(listPrice * paidQuantity) : null,
+      discountLineTotal: listPrice !== null && unitPrice !== null ? roundMoney((listPrice - unitPrice) * paidQuantity) : null,
       payableLineTotal: unitPrice !== null ? roundMoney(unitPrice * paidQuantity) : null,
       appliedPromotions: [],
       trackStock: variant.trackStock,
@@ -449,8 +452,8 @@ export function evaluateCart(
       line.paidQuantity = line.totalQuantity - lineFree;
       line.appliedPromotions = applied;
       if (line.unitPrice !== null) {
-        line.discountLineTotal = roundMoney(line.unitPrice * lineFree);
         line.payableLineTotal = roundMoney(line.unitPrice * line.paidQuantity);
+        line.discountLineTotal = roundMoney((line.grossLineTotal ?? 0) - line.payableLineTotal);
       }
       freeItems.push({
         key: `free::${line.variantId}`,
