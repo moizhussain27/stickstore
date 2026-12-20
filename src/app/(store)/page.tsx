@@ -14,6 +14,7 @@ import { categoryArt, testimonials } from "@/config/home";
 import { themeArt } from "@/config/theme-art";
 import { categoryFormats } from "@/lib/catalog/formats";
 import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
+import { isStickerSheet } from "@/lib/catalog/stickers";
 import { formatPrice, fromPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
 
@@ -69,10 +70,14 @@ export default async function HomePage() {
     };
   });
 
-  const offers = [...promotions]
+  // The big bundles are for posters and keychains; stickers have their own offer on their own page.
+  const stickerIds = new Set(products.filter(isStickerSheet).map((p) => p.id));
+  const bundles = promotions.filter((p) => p.productIds.some((id) => !stickerIds.has(id)));
+  const offers = [...bundles]
     .sort((a, b) => a.buyQuantity - b.buyQuantity)
     .map((p) => ({ id: p.id, buy: p.buyQuantity, free: p.freeQuantity }));
-  const eligibleIds = new Set(promotions.flatMap((p) => p.productIds));
+  const eligibleIds = new Set(bundles.flatMap((p) => p.productIds));
+  const anyOffer = new Set(promotions.flatMap((p) => p.productIds));
   const eligible = [
     ...categories
       .filter((c) => products.some((p) => p.categorySlug === c.slug && eligibleIds.has(p.id)))
@@ -80,7 +85,7 @@ export default async function HomePage() {
     ...(products.some((p) => p.isCustomizable && eligibleIds.has(p.id)) ? [{ name: "Made from your photo", href: "/customized" }] : []),
   ];
   const excluded = categories
-    .filter((c) => !products.some((p) => p.categorySlug === c.slug && eligibleIds.has(p.id)))
+    .filter((c) => !products.some((p) => p.categorySlug === c.slug && anyOffer.has(p.id)))
     .map((c) => c.name);
   const firstOffer = offers[0];
 

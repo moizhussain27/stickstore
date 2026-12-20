@@ -4,6 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { useCart } from "@/components/cart/cart-context";
+import { isStickerSheet } from "@/lib/catalog/stickers";
 import { offerGroupFor, variantImage } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/catalog";
@@ -37,10 +38,11 @@ export function QuickAdd({ product }: { product: Product }) {
   const { items, addItem, updateQty } = useCart();
   const variant = useCardVariant(product);
 
-  if (product.isCustomizable) {
+  const sheet = isStickerSheet(product);
+  if (product.isCustomizable || sheet) {
     return (
       <Link href={`/product/${product.slug}`} className="mt-3 flex h-11 items-center justify-center rounded-full border-2 border-ink bg-card font-display text-sm font-bold transition-colors hover:bg-ink hover:text-card">
-        Customize
+        {sheet ? "Choose stickers" : "Customize"}
       </Link>
     );
   }
