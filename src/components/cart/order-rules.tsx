@@ -1,6 +1,6 @@
 import { Landmark, Truck } from "lucide-react";
 import Link from "next/link";
-import { FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
+import { FREE_BOX_NOTE, FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
 import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -67,11 +67,13 @@ export function BooksNotice({ evaluation, onNavigate, className }: { evaluation:
   return (
     <p role="status" className={cn("rounded-2xl bg-sun p-3.5 text-xs font-medium text-ink", className)}>
       {more <= 0 ? (
-        <strong>Free {FREE_WITH_BOOKS} with your coloring books.</strong>
+        <>
+          <strong>Free {FREE_WITH_BOOKS} with your coloring books.</strong> {FREE_BOX_NOTE}
+        </>
       ) : (
         <>
           Add {more} more coloring {more === 1 ? "book" : "books"} and get a <strong>free {FREE_WITH_BOOKS}</strong>
-          {cheaper && <>, with every book at {formatPrice(BOOK_SET_PRICE)}</>}.{" "}
+          {cheaper && <>, with every book at {formatPrice(BOOK_SET_PRICE)}</>}. {FREE_BOX_NOTE}{" "}
           <Link href={`/product/${books[0].productSlug}`} onClick={onNavigate} className="font-bold underline underline-offset-2">
             Pick more books
           </Link>

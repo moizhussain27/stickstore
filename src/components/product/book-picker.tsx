@@ -1,12 +1,13 @@
 "use client";
 
-import { Gift, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Minus, Plus, ShoppingBag } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
-import { BOOK_SET, COLORING_GROUP, FREE_WITH_BOOKS, bookPrice, coloringBooks } from "@/lib/catalog/coloring-books";
+import { BOOK_SET, COLORING_GROUP, FREE_BOX_NOTE, FREE_WITH_BOOKS, bookPrice, coloringBooks } from "@/lib/catalog/coloring-books";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/catalog";
 
@@ -86,10 +87,13 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
               </dd>
             </div>
           </dl>
-          <p className="flex items-center justify-center gap-2 rounded-b-2xl bg-peel px-4 py-3 text-center font-display text-sm font-extrabold text-card sm:text-base">
-            <Gift className="size-5 shrink-0" aria-hidden />
-            Free {FREE_WITH_BOOKS} with {BOOK_SET} or more books
-          </p>
+          <div className="flex items-center gap-4 rounded-b-2xl bg-peel px-4 py-3 text-card">
+            <Image src="/images/color-box.webp" alt="Example of a 12-piece color pencil box" width={433} height={712} sizes="80px" className="h-28 w-auto shrink-0 -rotate-3 sm:h-32" />
+            <p className="font-display text-base font-extrabold leading-snug sm:text-lg">
+              Free {FREE_WITH_BOOKS} with {BOOK_SET} or more books
+              <span className="mt-1 block font-sans text-sm font-medium">{FREE_BOX_NOTE}</span>
+            </p>
+          </div>
         </div>
       </div>
 
