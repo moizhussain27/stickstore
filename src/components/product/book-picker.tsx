@@ -1,26 +1,26 @@
 "use client";
 
-import { Gift, Minus, Plus } from "lucide-react";
+import { Gift, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
-import { COLORING_GROUP, FREE_WITH_BOOKS, MIN_COLORING_BOOKS, coloringBooks } from "@/lib/catalog/coloring-books";
+import { BOOK_SET, COLORING_GROUP, FREE_WITH_BOOKS, bookPrice, coloringBooks } from "@/lib/catalog/coloring-books";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/catalog";
 
-/** The coloring books page: pick at least five books and add them together. */
-export function BookPicker({ product, deliveryRules }: { product: Product; deliveryRules: DeliveryRules }) {
+/** The coloring books page: pick any books and add them together. Five or more cost less and bring a free color box. */
+export function BookPicker({ product, minOrderTotal, deliveryRules }: { product: Product; minOrderTotal: number; deliveryRules: DeliveryRules }) {
   const { items, addItem, openDrawer } = useCart();
   const books = useMemo(() => coloringBooks(product), [product]);
   const [picked, setPicked] = useState<Record<string, number>>({});
 
   const chosen = books.filter((o) => picked[o.variantId]);
   const count = chosen.reduce((n, o) => n + picked[o.variantId], 0);
-  const total = chosen.reduce((n, o) => n + picked[o.variantId] * o.price, 0);
   const inBag = items.filter((i) => i.promoGroup === COLORING_GROUP).reduce((n, i) => n + i.quantity, 0);
-  const toGo = Math.max(0, MIN_COLORING_BOOKS - inBag - count);
+  const toGo = Math.max(0, BOOK_SET - inBag - count);
+  const total = chosen.reduce((n, o) => n + picked[o.variantId] * bookPrice(o.price, inBag + count), 0);
   const each = books.length ? Math.min(...books.map((b) => b.price)) : null;
 
   // The WhatsApp button moves up, off this page's bar.
@@ -68,23 +68,27 @@ export function BookPicker({ product, deliveryRules }: { product: Product; deliv
         <div className="lg:col-span-7">
           <h1 className="text-[clamp(2.6rem,8vw,6.5rem)] font-black leading-[0.9] tracking-[-0.05em]">{product.name}</h1>
           <p className="mt-4 max-w-prose text-base leading-relaxed text-ink-soft">
-            {product.description ?? `Choose any ${MIN_COLORING_BOOKS} or more. Mix the characters however you like.`}
+            {product.description ?? `Choose one or more. Mix the characters however you like.`}
           </p>
         </div>
         <div className="rounded-2xl bg-sun text-ink lg:col-span-5">
           <dl className="flex divide-x-2 divide-ink py-4">
             <div className="flex-1 px-4 text-center">
-              <dt className="text-sm">Any {MIN_COLORING_BOOKS} books</dt>
-              <dd className="mt-1 font-display text-2xl font-black leading-none">{formatPrice(each * MIN_COLORING_BOOKS)}</dd>
+              <dt className="text-sm">1 to {BOOK_SET - 1} books</dt>
+              <dd className="mt-1 font-display text-2xl font-black leading-none">
+                {formatPrice(each)} <span className="text-sm font-bold">each</span>
+              </dd>
             </div>
             <div className="flex-1 px-4 text-center">
-              <dt className="text-sm">Each extra book</dt>
-              <dd className="mt-1 font-display text-2xl font-black leading-none">{formatPrice(each)}</dd>
+              <dt className="text-sm">{BOOK_SET} or more</dt>
+              <dd className="mt-1 font-display text-2xl font-black leading-none">
+                {formatPrice(bookPrice(each, BOOK_SET))} <span className="text-sm font-bold">each</span>
+              </dd>
             </div>
           </dl>
           <p className="flex items-center justify-center gap-2 rounded-b-2xl bg-peel px-4 py-3 text-center font-display text-sm font-extrabold text-card sm:text-base">
             <Gift className="size-5 shrink-0" aria-hidden />
-            Free {FREE_WITH_BOOKS} with your {MIN_COLORING_BOOKS} books
+            Free {FREE_WITH_BOOKS} with {BOOK_SET} or more books
           </p>
         </div>
       </div>
@@ -139,15 +143,15 @@ export function BookPicker({ product, deliveryRules }: { product: Product; deliv
       <div className="sticky bottom-3 z-20 mt-8 rounded-[1.5rem] bg-ink p-3 text-card sm:p-4">
         <div className="flex items-center gap-3 sm:gap-5">
           <div className="flex gap-1.5 max-[479px]:hidden" aria-hidden>
-            {Array.from({ length: MIN_COLORING_BOOKS }, (_, i) => (
+            {Array.from({ length: BOOK_SET }, (_, i) => (
               <span key={i} className={cn("h-8 w-2.5 rounded-sm transition-colors sm:h-10 sm:w-4", i < inBag + count ? "bg-sun" : "bg-card/25")} />
             ))}
           </div>
           <p role="status" className="min-w-0 flex-1 text-sm leading-snug">
             <strong className="block font-display text-base">{count === 0 ? "No books picked" : `${count} ${count === 1 ? "book" : "books"}, ${formatPrice(total)}`}</strong>
-            {toGo > 0 ? `Pick ${toGo} more to order` : count > 0 ? "Free color box included" : "Your bag already has five"}
+            {toGo > 0 ? `${toGo} more for a free color box` : "Free color box included"}
           </p>
-          <Button type="button" size="lg" onClick={addAll} disabled={count === 0 || toGo > 0} className="shrink-0 max-sm:px-5">
+          <Button type="button" size="lg" onClick={addAll} disabled={count === 0} className="shrink-0 max-sm:px-5">
             Add to bag
           </Button>
         </div>
@@ -155,6 +159,14 @@ export function BookPicker({ product, deliveryRules }: { product: Product; deliv
 
       <div className="mt-8 max-w-xl border-t border-line pt-5">
         <DeliveryRulesList rules={deliveryRules} />
+        {minOrderTotal > 0 && (
+          <p className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
+            <ShoppingBag className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+            <span>
+              <strong className="text-ink">Minimum order:</strong> {formatPrice(minOrderTotal)}, together with anything else in your bag
+            </span>
+          </p>
+        )}
       </div>
     </div>
   );

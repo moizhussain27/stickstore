@@ -1,6 +1,7 @@
 import { Landmark, Truck } from "lucide-react";
+import Link from "next/link";
 import { FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
-import { COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
+import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 
 export type DeliveryRules = Pick<
@@ -57,22 +58,28 @@ export function MinimumOrderNotice({ evaluation, className }: { evaluation: Cart
   );
 }
 
-/** For a bag with coloring books: how many are still missing, or the free color box once there are enough. */
-export function BooksNotice({ evaluation, className }: { evaluation: CartEvaluation | null; className?: string }) {
-  if (!evaluation?.items.some((i) => i.promoGroup === COLORING_GROUP)) return null;
-  const issue = tooFewBooks(evaluation);
+/** For a bag with coloring books: how many more bring the free color box, or that it's included. */
+export function BooksNotice({ evaluation, onNavigate, className }: { evaluation: CartEvaluation | null; onNavigate?: () => void; className?: string }) {
+  const books = evaluation?.items.filter((i) => i.promoGroup === COLORING_GROUP) ?? [];
+  if (books.length === 0) return null;
+  const more = BOOK_SET - books.reduce((n, b) => n + b.totalQuantity, 0);
+  const cheaper = books.some((b) => (b.unitPrice ?? 0) > BOOK_SET_PRICE);
   return (
-    <p role="status" className={cn("rounded-2xl p-3.5 text-xs font-medium text-ink", issue ? "bg-peel-soft" : "bg-sun", className)}>
-      {issue?.message ?? <strong>Free {FREE_WITH_BOOKS} with your coloring books.</strong>}
+    <p role="status" className={cn("rounded-2xl bg-sun p-3.5 text-xs font-medium text-ink", className)}>
+      {more <= 0 ? (
+        <strong>Free {FREE_WITH_BOOKS} with your coloring books.</strong>
+      ) : (
+        <>
+          Add {more} more coloring {more === 1 ? "book" : "books"} and get a <strong>free {FREE_WITH_BOOKS}</strong>
+          {cheaper && <>, with every book at {formatPrice(BOOK_SET_PRICE)}</>}.{" "}
+          <Link href={`/product/${books[0].productSlug}`} onClick={onNavigate} className="font-bold underline underline-offset-2">
+            Pick more books
+          </Link>
+        </>
+      )}
     </p>
   );
 }
-
-export const tooFewBooks = (evaluation: CartEvaluation | null | undefined) => evaluation?.issues.find((i) => i.code === "TOO_FEW_BOOKS");
-
-/** Where to pick more coloring books: the page the ones in the bag came from. */
-export const moreBooksHref = (evaluation: CartEvaluation | null | undefined) =>
-  `/product/${evaluation?.items.find((i) => i.promoGroup === COLORING_GROUP)?.productSlug ?? "coloring-book-pack"}`;
 
 /** A price with the old one crossed out beside it. `was` shows only when it's higher. */
 export function PriceWithWas({

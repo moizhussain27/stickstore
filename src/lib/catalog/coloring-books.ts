@@ -1,9 +1,9 @@
 import type { Product } from "@/types/catalog";
-import { COLORING_GROUP, MIN_COLORING_BOOKS, variantImage } from "../promotions/engine.ts";
+import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, bookPrice, variantImage } from "../promotions/engine.ts";
 
-export { COLORING_GROUP, MIN_COLORING_BOOKS };
+export { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, bookPrice };
 
-/** What every order with coloring books comes with. */
+/** What an order with BOOK_SET or more coloring books comes with. */
 export const FREE_WITH_BOOKS = "12-piece color box";
 
 /**

@@ -10,7 +10,7 @@ import type { Product, Promotion } from "@/types/catalog";
  *    - have a non-null `promoGroup` (explicit product type), AND
  *    - are explicitly attached to an active `Promotion` (`promotion.productIds`).
  * 2. Excluded products are never eligible: Mix Packs have `promoGroup = null`, and Coloring
- *    Books have a group only for their five-book minimum, with no offer attached.
+ *    Books have a group only for their price from five books on, with no offer attached.
  * 3. MIX & MATCH: eligibility is calculated per offer group (promoGroup + size),
  *    pooling every design of that type — Frieza A4 + Gohan A4 count together —
  *    but NEVER across different product types or sizes:
@@ -63,8 +63,7 @@ export type CartIssueCode =
   | "PRICE_NOT_CONFIGURED"
   | "OUT_OF_STOCK"
   | "INSUFFICIENT_STOCK"
-  | "BELOW_MINIMUM"
-  | "TOO_FEW_BOOKS";
+  | "BELOW_MINIMUM";
 
 export type CartIssue = {
   code: CartIssueCode;
@@ -170,9 +169,16 @@ export type CartEvaluation = {
 
 const MAX_QTY_PER_LINE = 500;
 
-/** Coloring books are printed to order in sets: at least this many per order, in any mix of titles. */
+/**
+ * Coloring books sell one by one at their catalogue price. From BOOK_SET books on, in any mix
+ * of titles, every book costs BOOK_SET_PRICE and the order comes with a free color box.
+ */
 export const COLORING_GROUP = "coloring-book";
-export const MIN_COLORING_BOOKS = 5;
+export const BOOK_SET = 5;
+export const BOOK_SET_PRICE = 270;
+
+/** What one coloring book costs when the order has `count` of them. */
+export const bookPrice = (price: number, count: number) => (count >= BOOK_SET ? Math.min(price, BOOK_SET_PRICE) : price);
 
 const rupees = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
@@ -361,6 +367,7 @@ export function evaluateCart(
     merged.set(input.variantId, Math.min(MAX_QTY_PER_LINE, prev + q));
   }
 
+  const bookCount = [...merged].reduce((sum, [id, q]) => sum + (variantIndex.get(id)?.product.promoGroup === COLORING_GROUP ? q : 0), 0);
   const lines: EvaluatedCartLine[] = [];
 
   for (const [variantId, paidQuantity] of merged.entries()) {
@@ -375,7 +382,8 @@ export function evaluateCart(
     }
 
     const { product, variant } = match;
-    const unitPrice = variant.price ?? product.basePrice;
+    const listPrice = variant.price ?? product.basePrice;
+    const unitPrice = listPrice !== null && product.promoGroup === COLORING_GROUP ? bookPrice(listPrice, bookCount) : listPrice;
     const eligiblePromos = product.promoGroup
       ? promotions.filter((pr) => pr.productIds.includes(product.id))
       : [];
@@ -573,15 +581,6 @@ export function evaluateCart(
     });
   }
 
-  const books = lines.reduce((sum, l) => sum + (l.promoGroup === COLORING_GROUP ? l.totalQuantity : 0), 0);
-  const tooFewBooks = books > 0 && books < MIN_COLORING_BOOKS;
-  if (tooFewBooks) {
-    const more = MIN_COLORING_BOOKS - books;
-    issues.push({
-      code: "TOO_FEW_BOOKS",
-      message: `Coloring books start at ${MIN_COLORING_BOOKS} per order. Add ${more} more ${more === 1 ? "book" : "books"}, or take ${books === 1 ? "it" : "them"} out.`,
-    });
-  }
   const finalTotal = roundMoney(payableSubtotal + shippingTotal);
 
   return {
@@ -603,6 +602,6 @@ export function evaluateCart(
     issues,
     hasUnpricedItems,
     hasStockErrors,
-    canCheckout: lines.length > 0 && !hasUnpricedItems && !hasStockErrors && missing === 0 && !tooFewBooks,
+    canCheckout: lines.length > 0 && !hasUnpricedItems && !hasStockErrors && missing === 0,
   };
 }

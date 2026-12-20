@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/product/product-image";
 import { QuickAdd, useCardVariant } from "@/components/product/quick-add";
-import { MIN_COLORING_BOOKS, isColoringBooks } from "@/lib/catalog/coloring-books";
+import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { variantImage } from "@/lib/promotions/engine";
 import { formatPrice, fromPrice, oldPrice } from "@/lib/utils";
@@ -24,8 +24,7 @@ export function ProductCard({
   priority?: boolean;
   index?: number;
 }) {
-  const from = fromPrice(product.basePrice, product.variants);
-  const price = formatPrice(isColoringBooks(product) && from !== null ? from * MIN_COLORING_BOOKS : from);
+  const price = formatPrice(fromPrice(product.basePrice, product.variants));
   // On sale: show the main price with the old one crossed out instead of "from".
   const was = oldPrice(product, product.basePrice);
   const sheet = isStickerSheet(product);
@@ -90,8 +89,7 @@ export function ProductCard({
               <>
                 {new Set(product.variants.map((v) => v.price ?? product.basePrice)).size > 1 && <span className="text-ink-mute">from </span>}
                 {price}
-                {sheet && <span className="text-ink-mute"> each</span>}
-                {books && <span className="text-ink-mute"> for {MIN_COLORING_BOOKS}</span>}
+                {(sheet || books) && <span className="text-ink-mute"> each</span>}
               </>
             ) : (
               <span className="text-ink-mute">Price soon</span>
