@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/product/product-image";
 import { QuickAdd, useCardVariant } from "@/components/product/quick-add";
+import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { variantImage } from "@/lib/promotions/engine";
 import { formatPrice, fromPrice, oldPrice } from "@/lib/utils";
@@ -27,9 +28,10 @@ export function ProductCard({
   // On sale: show the main price with the old one crossed out instead of "from".
   const was = oldPrice(product, product.basePrice);
   const sheet = isStickerSheet(product);
+  const books = isColoringBooks(product);
   const option = useCardVariant(product)?.options;
-  // A sticker sheet always shows the whole sheet.
-  const image = sheet ? product.images[0] : variantImage(product, option);
+  // A sticker sheet always shows the whole sheet, coloring books the whole set.
+  const image = sheet || books ? product.images[0] : variantImage(product, option);
   const tilt = index % 2 === 0 ? "group-hover:-rotate-[1deg]" : "group-hover:rotate-[1deg]";
 
   return (
@@ -87,7 +89,7 @@ export function ProductCard({
               <>
                 {new Set(product.variants.map((v) => v.price ?? product.basePrice)).size > 1 && <span className="text-ink-mute">from </span>}
                 {price}
-                {sheet && <span className="text-ink-mute"> each</span>}
+                {(sheet || books) && <span className="text-ink-mute"> each</span>}
               </>
             ) : (
               <span className="text-ink-mute">Price soon</span>

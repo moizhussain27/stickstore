@@ -17,9 +17,9 @@ const SEEN_KEY = "stickstore:offer-seen";
 const showsOn = (path: string) => path === "/" || path === "/shop" || /^\/(category|collections)\//.test(path);
 
 const posters = [
-  { src: "/images/offer/wave.webp", className: "-left-14 top-3", tilt: -16, delay: 0.5 },
-  { src: "/images/offer/flowers.webp", className: "left-14 top-4", tilt: 15, delay: 0.62 },
-  { src: "/images/offer/tiger.webp", className: "left-0 top-0", tilt: -2, delay: 0.74 },
+  { src: "/images/offer/football.webp", className: "-left-14 top-3", tilt: -16, delay: 0.5 },
+  { src: "/images/offer/car.webp", className: "left-14 top-4", tilt: 15, delay: 0.62 },
+  { src: "/images/offer/anime.webp", className: "left-0 top-0", tilt: -2, delay: 0.74 },
 ];
 
 const colours = ["bg-sun", "bg-card", "bg-leaf", "bg-peel", "bg-[#3b82f6]"];

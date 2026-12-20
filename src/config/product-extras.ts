@@ -24,4 +24,7 @@ export const productExtras: Record<string, ProductExtras> = {
     // After both photos: with chain, without chain, then the chart.
     sizeChart: 3,
   },
+  "coloring-books": {
+    video: { name: "coloring-book-quality", label: "Flipping through the pages of our coloring books, then the covers" },
+  },
 };

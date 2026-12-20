@@ -57,7 +57,7 @@ export function OrderSummary({
           {shown.map((item) => {
             const line = lines.get(item.variantId);
             const payable = line ? itemPayable(item, items, line) : null;
-            const full = line?.unitPrice != null ? line.unitPrice * item.quantity : null;
+            const full = line?.listPrice != null ? line.listPrice * item.quantity : null;
             const free = line?.unitPrice && payable !== null ? item.quantity - Math.round(payable / line.unitPrice) : 0;
             return (
               <li key={item.key} className="flex items-center gap-3 py-3">

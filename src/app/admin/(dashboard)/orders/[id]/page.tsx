@@ -98,7 +98,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
               </div>
               {order.discountTotal > 0 && (
                 <div className="flex justify-between text-leaf">
-                  <dt>Free items (offers)</dt>
+                  <dt>Offers</dt>
                   <dd className="font-mono">−{formatPrice(order.discountTotal)}</dd>
                 </div>
               )}

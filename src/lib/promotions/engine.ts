@@ -9,8 +9,8 @@ import type { Product, Promotion } from "@/types/catalog";
  * 1. Offers ONLY apply to products that:
  *    - have a non-null `promoGroup` (explicit product type), AND
  *    - are explicitly attached to an active `Promotion` (`promotion.productIds`).
- * 2. Excluded products (Coloring Books, Mix Packs) have
- *    `promoGroup = null` and are never eligible.
+ * 2. Excluded products are never eligible: Mix Packs have `promoGroup = null`, and Coloring
+ *    Books have a group only for their price from five books on, with no offer attached.
  * 3. MIX & MATCH: eligibility is calculated per offer group (promoGroup + size),
  *    pooling every design of that type — Frieza A4 + Gohan A4 count together —
  *    but NEVER across different product types or sizes:
@@ -86,12 +86,14 @@ export type EvaluatedCartLine = {
   imageUrl: string | null;
   isCustomizable: boolean;
   unitPrice: number | null;
+  /** Catalogue price of one, before the lower price for a set of coloring books. */
+  listPrice: number | null;
   paidQuantity: number;
   freeQuantity: number;
   totalQuantity: number;
   /** Gross retail value of (paid + free) items. Null if unpriced. */
   grossLineTotal: number | null;
-  /** Discount value granted by free items. Null if unpriced. */
+  /** What free items and the book set price take off. Null if unpriced. */
   discountLineTotal: number | null;
   /** Payable amount for this line (`paidQuantity * unitPrice`). Null if unpriced. */
   payableLineTotal: number | null;
@@ -168,6 +170,17 @@ export type CartEvaluation = {
 };
 
 const MAX_QTY_PER_LINE = 500;
+
+/**
+ * Coloring books sell one by one at their catalogue price. From BOOK_SET books on, in any mix
+ * of titles, every book costs BOOK_SET_PRICE and the order comes with a free color box.
+ */
+export const COLORING_GROUP = "coloring-book";
+export const BOOK_SET = 5;
+export const BOOK_SET_PRICE = 270;
+
+/** What one coloring book costs when the order has `count` of them. */
+export const bookPrice = (price: number, count: number) => (count >= BOOK_SET ? Math.min(price, BOOK_SET_PRICE) : price);
 
 const rupees = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
@@ -356,6 +369,7 @@ export function evaluateCart(
     merged.set(input.variantId, Math.min(MAX_QTY_PER_LINE, prev + q));
   }
 
+  const bookCount = [...merged].reduce((sum, [id, q]) => sum + (variantIndex.get(id)?.product.promoGroup === COLORING_GROUP ? q : 0), 0);
   const lines: EvaluatedCartLine[] = [];
 
   for (const [variantId, paidQuantity] of merged.entries()) {
@@ -370,7 +384,8 @@ export function evaluateCart(
     }
 
     const { product, variant } = match;
-    const unitPrice = variant.price ?? product.basePrice;
+    const listPrice = variant.price ?? product.basePrice;
+    const unitPrice = listPrice !== null && product.promoGroup === COLORING_GROUP ? bookPrice(listPrice, bookCount) : listPrice;
     const eligiblePromos = product.promoGroup
       ? promotions.filter((pr) => pr.productIds.includes(product.id))
       : [];
@@ -388,11 +403,12 @@ export function evaluateCart(
       imageUrl: variantImage(product, variant.options)?.url ?? null,
       isCustomizable: product.isCustomizable,
       unitPrice,
+      listPrice,
       paidQuantity,
       freeQuantity: 0,
       totalQuantity: paidQuantity,
-      grossLineTotal: unitPrice !== null ? roundMoney(unitPrice * paidQuantity) : null,
-      discountLineTotal: unitPrice !== null ? 0 : null,
+      grossLineTotal: listPrice !== null ? roundMoney(listPrice * paidQuantity) : null,
+      discountLineTotal: listPrice !== null && unitPrice !== null ? roundMoney((listPrice - unitPrice) * paidQuantity) : null,
       payableLineTotal: unitPrice !== null ? roundMoney(unitPrice * paidQuantity) : null,
       appliedPromotions: [],
       trackStock: variant.trackStock,
@@ -436,8 +452,8 @@ export function evaluateCart(
       line.paidQuantity = line.totalQuantity - lineFree;
       line.appliedPromotions = applied;
       if (line.unitPrice !== null) {
-        line.discountLineTotal = roundMoney(line.unitPrice * lineFree);
         line.payableLineTotal = roundMoney(line.unitPrice * line.paidQuantity);
+        line.discountLineTotal = roundMoney((line.grossLineTotal ?? 0) - line.payableLineTotal);
       }
       freeItems.push({
         key: `free::${line.variantId}`,
@@ -567,6 +583,7 @@ export function evaluateCart(
       message: `Minimum order is ${rupees(required)}. Add ${rupees(missing)} more to check out.`,
     });
   }
+
   const finalTotal = roundMoney(payableSubtotal + shippingTotal);
 
   return {

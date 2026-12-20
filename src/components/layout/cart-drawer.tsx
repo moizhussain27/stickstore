@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
-import { MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { BooksNotice, FreeDeliveryProgress, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -163,6 +163,7 @@ export function CartDrawer() {
                     {items.map((item) => {
                       const line = evalByVariant.get(item.variantId);
                       const unitPrice = line ? line.unitPrice : item.unitPrice;
+                      const listPrice = line?.listPrice ?? unitPrice;
                       const payable = line ? itemPayable(item, items, line) : unitPrice !== null ? unitPrice * item.quantity : null;
 
                       return (
@@ -217,9 +218,9 @@ export function CartDrawer() {
                                   <Plus className="size-3.5" />
                                 </button>
                               </div>
-                              <p className="font-mono text-sm font-bold">
+                              <p className="flex flex-wrap justify-end font-mono text-sm font-bold">
                                 {payable !== null ? (
-                                  <PriceWithWas price={payable} was={unitPrice !== null ? unitPrice * item.quantity : null} wasClassName="text-xs" />
+                                  <PriceWithWas price={payable} was={listPrice !== null ? listPrice * item.quantity : null} wasClassName="text-xs" />
                                 ) : (
                                   <span className="text-xs text-ink-mute">Price TBD</span>
                                 )}
@@ -292,9 +293,9 @@ export function CartDrawer() {
                       </span>
                     </div>
 
-                    {evaluation && evaluation.totals.freeItemCount > 0 && (
+                    {evaluation && (evaluation.totals.freeItemCount > 0 || evaluation.totals.discountTotal > 0) && (
                       <div className="flex items-center justify-between font-medium text-peel">
-                        <span>You save ({evaluation.totals.freeItemCount} free)</span>
+                        <span>You save{evaluation.totals.freeItemCount > 0 && ` (${evaluation.totals.freeItemCount} free)`}</span>
                         <span className="font-mono font-bold">
                           {evaluation.hasUnpricedItems
                             ? `${evaluation.totals.freeItemCount} free`
@@ -324,6 +325,8 @@ export function CartDrawer() {
                   </div>
 
                   <MinimumOrderNotice evaluation={evaluation} className="mt-3" />
+                  <FreeDeliveryProgress evaluation={evaluation} className="mt-3" />
+                  <BooksNotice evaluation={evaluation} onNavigate={closeDrawer} className="mt-3" />
 
                   <div className="mt-4 grid gap-2">
                     {evaluation && evaluation.minOrder.missing > 0 ? (

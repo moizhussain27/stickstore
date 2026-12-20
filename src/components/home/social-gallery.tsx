@@ -10,7 +10,7 @@ const gallery = [
   { src: "/images/wanted-poster.jpg", alt: "Custom Wanted poster pinned to wall", href: "/product/custom-wanted-poster", span: "col-span-1" },
   { src: "/images/sticker-pack.jpg", alt: "Die-cut vinyl stickers spilling from envelope", href: "/product/sticker-pack", span: "col-span-1" },
   { src: "/images/hexagon-posters.jpg", alt: "Hexagon poster honeycomb arrangement", href: "/product/custom-hexagon-poster", span: "col-span-1" },
-  { src: "/images/coloring-books.jpg", alt: "Pack of five coloring books with free colors", href: "/product/coloring-book-pack", span: "col-span-1" },
+  { src: "/images/coloring-books/all.webp", alt: "Covers of the coloring books", href: "/product/coloring-book-pack", span: "col-span-1" },
 ];
 
 export function SocialGallery() {

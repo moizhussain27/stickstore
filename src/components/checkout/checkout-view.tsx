@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { useCart } from "@/components/cart/cart-context";
-import { MinimumOrderNotice, bankRule, codRule } from "@/components/cart/order-rules";
+import { BooksNotice, MinimumOrderNotice, bankRule, codRule } from "@/components/cart/order-rules";
 import { BrandMark } from "@/components/layout/logo";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -145,6 +145,7 @@ export function CheckoutView() {
         </ul>
       )}
       <MinimumOrderNotice evaluation={evaluation} className="text-sm" />
+      <BooksNotice evaluation={evaluation} className="text-sm" />
     </>
   );
   const orderButton = (className: string) =>
