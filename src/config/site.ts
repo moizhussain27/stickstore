@@ -1,10 +1,23 @@
+/**
+ * The public address of the shop, used for link previews (WhatsApp, Facebook) and the sitemap.
+ * NEXT_PUBLIC_SITE_URL wins; on Vercel we fall back to the production domain Vercel provides,
+ * so a missing env var never makes previews point at localhost.
+ */
+function resolveSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim();
+  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  return "http://localhost:3000";
+}
+
 /** Site-wide STICKSTORE configuration. Contact/social/currency read from env so they change without code edits. */
 export const siteConfig = {
   name: "STICKSTORE",
   shortName: "STICKSTORE",
   description:
     "Custom posters, keychains, PVC cards, mix packs, sticker packs, and coloring books by STICKSTORE. Bold prints delivered with Cash on Delivery.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: resolveSiteUrl(),
   currency: process.env.NEXT_PUBLIC_CURRENCY_CODE ?? "PKR",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-PK",
   contact: {

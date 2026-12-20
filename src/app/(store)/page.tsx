@@ -51,7 +51,9 @@ export default async function HomePage() {
         count: inTheme.length,
         children: children.map((x) => ({ slug: x.slug, name: x.name })),
       };
-    });
+    })
+    // A theme with no designs yet would show "Coming soon"; hide it until products are added.
+    .filter((tile) => tile.count > 0);
 
   const panels: JourneyPanel[] = categories.map((c) => {
     const inCategory = products.filter((p) => p.categorySlug === c.slug);
