@@ -7,6 +7,8 @@ import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
+import { LazyVideo } from "@/components/ui/lazy-video";
+import { productExtras } from "@/config/product-extras";
 import { BOOK_SET, COLORING_GROUP, FREE_BOX_NOTE, FREE_WITH_BOOKS, bookPrice, coloringBooks } from "@/lib/catalog/coloring-books";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/catalog";
@@ -15,6 +17,7 @@ import type { Product } from "@/types/catalog";
 export function BookPicker({ product, minOrderTotal, deliveryRules }: { product: Product; minOrderTotal: number; deliveryRules: DeliveryRules }) {
   const { items, addItem, openDrawer } = useCart();
   const books = useMemo(() => coloringBooks(product), [product]);
+  const video = productExtras[product.categorySlug]?.video;
   const [picked, setPicked] = useState<Record<string, number>>({});
 
   const chosen = books.filter((o) => picked[o.variantId]);
@@ -161,16 +164,24 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
         </div>
       </div>
 
-      <div className="mt-8 max-w-xl border-t border-line pt-5">
-        <DeliveryRulesList rules={deliveryRules} />
-        {minOrderTotal > 0 && (
-          <p className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
-            <ShoppingBag className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
-            <span>
-              <strong className="text-ink">Minimum order:</strong> {formatPrice(minOrderTotal)}, together with anything else in your bag
-            </span>
-          </p>
+      <div className="mt-12 grid gap-8 md:grid-cols-2 md:items-center lg:gap-14">
+        {video && (
+          <LazyVideo name={video.name} label={video.label} width={720} height={900} className="aspect-[4/5] w-full max-w-lg rounded-3xl" />
         )}
+        <div>
+          {video && <h2 className="text-[clamp(1.9rem,4vw,3.2rem)] font-black leading-[0.95] tracking-[-0.04em]">Look inside.</h2>}
+          <div className="mt-6 max-w-xl border-t border-line pt-5">
+            <DeliveryRulesList rules={deliveryRules} />
+            {minOrderTotal > 0 && (
+              <p className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
+                <ShoppingBag className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+                <span>
+                  <strong className="text-ink">Minimum order:</strong> {formatPrice(minOrderTotal)}, together with anything else in your bag
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
