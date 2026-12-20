@@ -1,30 +1,27 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { Gift, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
-import { COLORING_GROUP, MIN_COLORING_BOOKS, coloringBooks } from "@/lib/catalog/coloring-books";
-import { offerGroupFor } from "@/lib/promotions/engine";
+import { COLORING_GROUP, FREE_WITH_BOOKS, MIN_COLORING_BOOKS, coloringBooks } from "@/lib/catalog/coloring-books";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/catalog";
 
-/** The coloring books page: pick at least five books, each in its own size, and add them together. */
+/** The coloring books page: pick at least five books and add them together. */
 export function BookPicker({ product, deliveryRules }: { product: Product; deliveryRules: DeliveryRules }) {
   const { items, addItem, openDrawer } = useCart();
-  const { books, sizes } = useMemo(() => coloringBooks(product), [product]);
-  const [size, setSize] = useState(sizes[0] ?? "A4");
+  const books = useMemo(() => coloringBooks(product), [product]);
   const [picked, setPicked] = useState<Record<string, number>>({});
 
-  const options = useMemo(() => books.flatMap((b) => Object.values(b.sizes).map((o) => ({ ...o, imageUrl: b.imageUrl }))), [books]);
-  const chosen = options.filter((o) => picked[o.variantId]);
+  const chosen = books.filter((o) => picked[o.variantId]);
   const count = chosen.reduce((n, o) => n + picked[o.variantId], 0);
   const total = chosen.reduce((n, o) => n + picked[o.variantId] * o.price, 0);
-  const inBag = items.filter((i) => i.promoGroup?.split(":")[0] === COLORING_GROUP).reduce((n, i) => n + i.quantity, 0);
+  const inBag = items.filter((i) => i.promoGroup === COLORING_GROUP).reduce((n, i) => n + i.quantity, 0);
   const toGo = Math.max(0, MIN_COLORING_BOOKS - inBag - count);
-  const each = options.length ? Math.min(...options.map((o) => o.price)) : null;
+  const each = books.length ? Math.min(...books.map((b) => b.price)) : null;
 
   // The WhatsApp button moves up, off this page's bar.
   useEffect(() => {
@@ -43,8 +40,8 @@ export function BookPicker({ product, deliveryRules }: { product: Product; deliv
           productSlug: product.slug,
           productName: product.name,
           variantId: o.variantId,
-          variantName: o.variantName,
-          promoGroup: offerGroupFor(product.promoGroup, o.options),
+          variantName: o.title,
+          promoGroup: COLORING_GROUP,
           imageUrl: o.imageUrl,
           unitPrice: o.price,
           quantity: picked[o.variantId],
@@ -74,91 +71,64 @@ export function BookPicker({ product, deliveryRules }: { product: Product; deliv
             {product.description ?? `Choose any ${MIN_COLORING_BOOKS} or more. Mix the characters however you like.`}
           </p>
         </div>
-        <dl className="flex divide-x-2 divide-ink rounded-2xl bg-sun py-4 text-ink lg:col-span-5">
-          <div className="flex-1 px-4 text-center">
-            <dt className="text-sm">Any {MIN_COLORING_BOOKS} books</dt>
-            <dd className="mt-1 font-display text-2xl font-black leading-none">{formatPrice(each * MIN_COLORING_BOOKS)}</dd>
-          </div>
-          <div className="flex-1 px-4 text-center">
-            <dt className="text-sm">Each extra book</dt>
-            <dd className="mt-1 font-display text-2xl font-black leading-none">{formatPrice(each)}</dd>
-          </div>
-        </dl>
+        <div className="rounded-2xl bg-sun text-ink lg:col-span-5">
+          <dl className="flex divide-x-2 divide-ink py-4">
+            <div className="flex-1 px-4 text-center">
+              <dt className="text-sm">Any {MIN_COLORING_BOOKS} books</dt>
+              <dd className="mt-1 font-display text-2xl font-black leading-none">{formatPrice(each * MIN_COLORING_BOOKS)}</dd>
+            </div>
+            <div className="flex-1 px-4 text-center">
+              <dt className="text-sm">Each extra book</dt>
+              <dd className="mt-1 font-display text-2xl font-black leading-none">{formatPrice(each)}</dd>
+            </div>
+          </dl>
+          <p className="flex items-center justify-center gap-2 rounded-b-2xl bg-peel px-4 py-3 text-center font-display text-sm font-extrabold text-card sm:text-base">
+            <Gift className="size-5 shrink-0" aria-hidden />
+            Free {FREE_WITH_BOOKS} with your {MIN_COLORING_BOOKS} books
+          </p>
+        </div>
       </div>
 
-      {sizes.length > 1 && (
-        <div className="sticky top-16 z-10 -mx-2 mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 bg-paper px-2 py-2 md:top-[4.75rem]">
-          <span id="book-size" className="font-display text-base font-bold">Size</span>
-          <div role="group" aria-labelledby="book-size" className="flex rounded-full bg-paper-deep p-1">
-            {sizes.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={s === size}
-                onClick={() => setSize(s)}
-                className={cn("h-11 min-w-20 rounded-full px-5 font-display text-sm font-bold transition-colors", s === size ? "bg-ink text-card" : "text-ink-soft hover:text-ink")}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-ink-soft max-sm:hidden">Same price. Switch any time to mix sizes.</p>
-        </div>
-      )}
-
-      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
         {books.map((b, i) => {
-          const o = b.sizes[size];
-          const n = o ? (picked[o.variantId] ?? 0) : 0;
-          const picks = Object.entries(b.sizes).filter(([, x]) => picked[x.variantId]);
+          const n = picked[b.variantId] ?? 0;
           return (
             <li key={b.title} className="flex flex-col">
               <button
                 type="button"
-                onClick={() => o && set(o.variantId, Math.min(o.max, n + 1))}
-                disabled={!o}
-                aria-label={`Add ${b.title}, ${size}`}
+                onClick={() => set(b.variantId, Math.min(b.max, n + 1))}
+                aria-label={`Pick ${b.title}`}
                 className={cn(
-                  "relative aspect-[4/5] overflow-hidden rounded-[1.25rem] border-2 bg-paper-deep transition-[border-color,box-shadow] disabled:opacity-40",
-                  picks.length ? "border-peel shadow-sticker" : "border-ink",
+                  "relative aspect-[4/5] overflow-hidden rounded-[1.25rem] border-2 bg-paper-deep transition-[border-color,box-shadow]",
+                  n > 0 ? "border-peel shadow-sticker" : "border-ink",
                 )}
               >
                 <ProductImage src={b.imageUrl} label={b.title} alt={`${b.title} coloring book`} fill priority={i < 4} sizes="(min-width: 1280px) 18vw, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 47vw" className="object-cover" />
-                {picks.length > 0 && (
+                {n > 0 && (
                   <span className="absolute left-2 top-2 rounded-full bg-peel px-3 py-1.5 font-display text-xs font-extrabold text-card">
-                    {picks.map(([s, x]) => `${picked[x.variantId]} × ${s}`).join(", ")}
+                    {n} picked
                   </span>
                 )}
               </button>
               <h2 className="flex-1 px-0.5 pb-2 pt-2.5 text-[0.95rem] font-extrabold leading-snug tracking-[-0.02em]">{b.title}</h2>
-              {n > 0 && o ? (
+              {n > 0 ? (
                 <div className="flex h-11 items-center justify-between rounded-full border-2 border-ink bg-card">
-                  <button type="button" onClick={() => set(o.variantId, n - 1)} aria-label={`One fewer ${b.title}, ${size}`} className="grid size-11 place-items-center hover:text-peel">
+                  <button type="button" onClick={() => set(b.variantId, n - 1)} aria-label={`One fewer ${b.title}`} className="grid size-11 place-items-center hover:text-peel">
                     <Minus className="size-4" strokeWidth={2.5} />
                   </button>
-                  <span className="font-display text-sm font-bold">
-                    {n} × {size}
-                  </span>
-                  <button type="button" onClick={() => set(o.variantId, n + 1)} disabled={n >= o.max} aria-label={`One more ${b.title}, ${size}`} className="grid size-11 place-items-center hover:text-peel disabled:opacity-40">
+                  <span className="font-display text-sm font-bold">{n}</span>
+                  <button type="button" onClick={() => set(b.variantId, n + 1)} disabled={n >= b.max} aria-label={`One more ${b.title}`} className="grid size-11 place-items-center hover:text-peel disabled:opacity-40">
                     <Plus className="size-4" strokeWidth={2.5} />
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
-                  onClick={() => o && set(o.variantId, 1)}
-                  disabled={!o}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-card font-display text-sm font-bold transition-colors hover:bg-ink hover:text-card disabled:opacity-40"
+                  onClick={() => set(b.variantId, 1)}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-card font-display text-sm font-bold transition-colors hover:bg-ink hover:text-card"
                 >
-                  {o ? (
-                    <>
-                      <Plus className="size-4" strokeWidth={3} aria-hidden />
-                      Pick <span className="sr-only">{b.title} in </span>
-                      {size}
-                    </>
-                  ) : (
-                    `No ${size}`
-                  )}
+                  <Plus className="size-4" strokeWidth={3} aria-hidden />
+                  Pick <span className="sr-only">{b.title}</span>
                 </button>
               )}
             </li>
@@ -175,7 +145,7 @@ export function BookPicker({ product, deliveryRules }: { product: Product; deliv
           </div>
           <p role="status" className="min-w-0 flex-1 text-sm leading-snug">
             <strong className="block font-display text-base">{count === 0 ? "No books picked" : `${count} ${count === 1 ? "book" : "books"}, ${formatPrice(total)}`}</strong>
-            {toGo > 0 ? `Pick ${toGo} more to order` : count > 0 ? "Add as many more as you like" : "Your bag already has five"}
+            {toGo > 0 ? `Pick ${toGo} more to order` : count > 0 ? "Free color box included" : "Your bag already has five"}
           </p>
           <Button type="button" size="lg" onClick={addAll} disabled={count === 0 || toGo > 0} className="shrink-0 max-sm:px-5">
             Add to bag

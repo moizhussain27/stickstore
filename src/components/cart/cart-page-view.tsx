@@ -17,7 +17,7 @@ import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
 import { itemPayable } from "@/lib/cart/allocate";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
-import { DeliveryRulesList, MinimumOrderNotice, PriceWithWas, moreBooksHref, tooFewBooks } from "@/components/cart/order-rules";
+import { BooksNotice, DeliveryRulesList, MinimumOrderNotice, PriceWithWas, moreBooksHref, tooFewBooks } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -383,6 +383,7 @@ export function CartPageView() {
           </dl>
 
           <MinimumOrderNotice evaluation={evaluation} className="mt-5" />
+          {!tooFewBooks(evaluation) && <BooksNotice evaluation={evaluation} className="mt-5" />}
           <TopUp className="mt-3" />
 
           {/* Issues blocking checkout */}

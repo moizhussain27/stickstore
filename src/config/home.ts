@@ -9,7 +9,7 @@ export const categoryArt: Record<string, { headline: string; image?: string; for
   "custom-posters": { headline: "Your photo, poster-sized.", formatsLabel: "Formats" },
   "keychains-pvc-cards": { headline: "Pocket-sized prints.", formatsLabel: "Options" },
   posters: { headline: "Ready to tape up.", formatsLabel: "Sizes" },
-  "coloring-books": { headline: "Pick five. Color them in.", formatsLabel: "Books" },
+  "coloring-books": { headline: "Pick five. Colors are free.", formatsLabel: "Books" },
   "mix-packs": { headline: "A whole wall in one bundle.", formatsLabel: "Bundles" },
   "sticker-packs": { headline: "Stick them on everything.", formatsLabel: "Sheets" },
   "name-slips": { headline: "Your name on every book.", formatsLabel: "Designs" },

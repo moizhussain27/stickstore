@@ -1,4 +1,5 @@
 import { Landmark, Truck } from "lucide-react";
+import { FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
 import { COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -56,13 +57,13 @@ export function MinimumOrderNotice({ evaluation, className }: { evaluation: Cart
   );
 }
 
-/** Says how many coloring books are still missing. Renders nothing otherwise. */
-export function TooFewBooksNotice({ evaluation, className }: { evaluation: CartEvaluation | null; className?: string }) {
+/** For a bag with coloring books: how many are still missing, or the free color box once there are enough. */
+export function BooksNotice({ evaluation, className }: { evaluation: CartEvaluation | null; className?: string }) {
+  if (!evaluation?.items.some((i) => i.promoGroup === COLORING_GROUP)) return null;
   const issue = tooFewBooks(evaluation);
-  if (!issue) return null;
   return (
-    <p role="status" className={cn("rounded-2xl bg-peel-soft p-3.5 text-xs font-medium text-ink", className)}>
-      {issue.message}
+    <p role="status" className={cn("rounded-2xl p-3.5 text-xs font-medium text-ink", issue ? "bg-peel-soft" : "bg-sun", className)}>
+      {issue?.message ?? <strong>Free {FREE_WITH_BOOKS} with your coloring books.</strong>}
     </p>
   );
 }
@@ -71,7 +72,7 @@ export const tooFewBooks = (evaluation: CartEvaluation | null | undefined) => ev
 
 /** Where to pick more coloring books: the page the ones in the bag came from. */
 export const moreBooksHref = (evaluation: CartEvaluation | null | undefined) =>
-  `/product/${evaluation?.items.find((i) => i.promoGroup?.split(":")[0] === COLORING_GROUP)?.productSlug ?? "coloring-book-pack"}`;
+  `/product/${evaluation?.items.find((i) => i.promoGroup === COLORING_GROUP)?.productSlug ?? "coloring-book-pack"}`;
 
 /** A price with the old one crossed out beside it. `was` shows only when it's higher. */
 export function PriceWithWas({

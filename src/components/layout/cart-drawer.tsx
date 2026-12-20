@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
-import { MinimumOrderNotice, PriceWithWas, TooFewBooksNotice, moreBooksHref, tooFewBooks } from "@/components/cart/order-rules";
+import { BooksNotice, MinimumOrderNotice, PriceWithWas, moreBooksHref, tooFewBooks } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -324,7 +324,7 @@ export function CartDrawer() {
                   </div>
 
                   <MinimumOrderNotice evaluation={evaluation} className="mt-3" />
-                  <TooFewBooksNotice evaluation={evaluation} className="mt-3" />
+                  <BooksNotice evaluation={evaluation} className="mt-3" />
 
                   <div className="mt-4 grid gap-2">
                     {tooFewBooks(evaluation) ? (

@@ -170,7 +170,7 @@ export type CartEvaluation = {
 
 const MAX_QTY_PER_LINE = 500;
 
-/** Coloring books are printed to order in sets: at least this many per order, in any mix of titles and sizes. */
+/** Coloring books are printed to order in sets: at least this many per order, in any mix of titles. */
 export const COLORING_GROUP = "coloring-book";
 export const MIN_COLORING_BOOKS = 5;
 
@@ -573,7 +573,7 @@ export function evaluateCart(
     });
   }
 
-  const books = lines.reduce((sum, l) => sum + (l.promoGroup?.split(":")[0] === COLORING_GROUP ? l.totalQuantity : 0), 0);
+  const books = lines.reduce((sum, l) => sum + (l.promoGroup === COLORING_GROUP ? l.totalQuantity : 0), 0);
   const tooFewBooks = books > 0 && books < MIN_COLORING_BOOKS;
   if (tooFewBooks) {
     const more = MIN_COLORING_BOOKS - books;
