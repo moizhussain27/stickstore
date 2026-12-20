@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { CartProvider } from "@/components/cart/cart-context";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
@@ -26,6 +27,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
       <Footer />
       <WhatsAppButton />
+      <Suspense fallback={null}>
+        <MetaPixel />
+      </Suspense>
       {offer && (
         <Suspense fallback={null}>
           <OfferPopup offer={offer} />

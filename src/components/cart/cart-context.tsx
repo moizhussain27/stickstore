@@ -10,6 +10,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { siteConfig } from "@/config/site";
+import { trackPixel } from "@/lib/analytics/meta-pixel";
 import type { FillLine, FillOffer } from "@/lib/cart/fill-bag";
 import type { StickerLine } from "@/lib/catalog/stickers";
 import type { CartEvaluation as EngineEvaluation } from "@/lib/promotions/engine";
@@ -183,6 +185,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const base = incoming.variantId || incoming.productId;
     const key = incoming.design ? `${base}::${incoming.design.id}` : base;
     writeStorage(mergeItem(readStorage(), incoming, key));
+    trackPixel("AddToCart", {
+      content_ids: [incoming.productId],
+      content_name: incoming.productName,
+      content_type: "product",
+      value: incoming.unitPrice != null ? incoming.unitPrice * incoming.quantity : undefined,
+      currency: siteConfig.currency,
+    });
     if (!opts?.quiet) setDrawerOpen(true);
   }, []);
 

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TrackPurchase } from "@/components/analytics/pixel-events";
 import { BrandMark } from "@/components/layout/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
 
 type OrderItemRow = {
   id: string;
+  product_id: string | null;
   product_name: string;
   variant_name: string | null;
   unit_price: number;
@@ -87,7 +89,7 @@ async function OrderReceipt({
       .select(
         `id, order_number, status, payment_method, customer_name, phone, whatsapp, email,
          address, city, postal_code, notes, subtotal, discount_total, shipping_total, total, created_at,
-         order_items ( id, product_name, variant_name, unit_price, quantity, free_quantity, line_total, customization )`,
+         order_items ( id, product_id, product_name, variant_name, unit_price, quantity, free_quantity, line_total, customization )`,
       )
       .eq("order_number", orderNumber)
       .maybeSingle();
@@ -135,6 +137,12 @@ async function OrderReceipt({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <TrackPurchase
+        orderNumber={order.order_number}
+        value={Number(order.total)}
+        contentIds={[...new Set(order.order_items.map((i) => i.product_id).filter((id): id is string => Boolean(id)))]}
+        numItems={order.order_items.reduce((n, i) => n + i.quantity, 0)}
+      />
       {/* Top confirmation banner */}
       <div className="rounded-[1.75rem] border-2 border-ink bg-card p-6 shadow-sticker sm:p-8">
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
