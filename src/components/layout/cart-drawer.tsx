@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
-import { BooksNotice, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { BooksNotice, FreeDeliveryProgress, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -218,7 +218,7 @@ export function CartDrawer() {
                                   <Plus className="size-3.5" />
                                 </button>
                               </div>
-                              <p className="font-mono text-sm font-bold">
+                              <p className="flex flex-wrap justify-end font-mono text-sm font-bold">
                                 {payable !== null ? (
                                   <PriceWithWas price={payable} was={listPrice !== null ? listPrice * item.quantity : null} wasClassName="text-xs" />
                                 ) : (
@@ -325,6 +325,7 @@ export function CartDrawer() {
                   </div>
 
                   <MinimumOrderNotice evaluation={evaluation} className="mt-3" />
+                  <FreeDeliveryProgress evaluation={evaluation} className="mt-3" />
                   <BooksNotice evaluation={evaluation} onNavigate={closeDrawer} className="mt-3" />
 
                   <div className="mt-4 grid gap-2">

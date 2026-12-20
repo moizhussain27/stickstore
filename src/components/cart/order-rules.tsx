@@ -1,4 +1,4 @@
-import { Landmark, Truck } from "lucide-react";
+import { Check, Landmark, Truck } from "lucide-react";
 import Link from "next/link";
 import { FREE_BOX_NOTE, FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
 import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
@@ -54,6 +54,70 @@ export function MinimumOrderNotice({ evaluation, className }: { evaluation: Cart
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-card" aria-hidden>
         <div className="h-full rounded-full bg-peel transition-[width] duration-300" style={{ width: `${pct}%` }} />
       </div>
+    </div>
+  );
+}
+
+/** Once the minimum order is reached: how far the bag is from free delivery, per way to pay. */
+export function FreeDeliveryProgress({ evaluation, className }: { evaluation: CartEvaluation | null; className?: string }) {
+  if (!evaluation || evaluation.hasUnpricedItems || evaluation.items.length === 0 || evaluation.minOrder.missing > 0) return null;
+  const { fee, codFreeFrom, bankTransferFreeFrom, bankTransferEnabled } = evaluation.delivery;
+  if (fee === 0) return null;
+  const subtotal = evaluation.totals.payableSubtotal;
+  const goals = [
+    { from: bankTransferEnabled && bankTransferFreeFrom !== codFreeFrom ? bankTransferFreeFrom : null, label: "Bank transfer", pay: "bank transfer" },
+    { from: codFreeFrom, label: "Cash on Delivery", pay: "Cash on Delivery" },
+  ]
+    .flatMap((g) => (g.from !== null && g.from > 0 ? [{ ...g, from: g.from, done: subtotal >= g.from }] : []))
+    .sort((a, b) => a.from - b.from);
+  if (goals.length === 0) return null;
+  const top = goals[goals.length - 1].from;
+  const next = goals.find((g) => !g.done);
+  const won = goals.find((g) => g.done);
+  return (
+    <div role="status" className={cn("rounded-2xl bg-leaf/15 p-3.5 text-xs text-ink", className)}>
+      <p>
+        {!next ? (
+          <strong>You have free delivery.</strong>
+        ) : won ? (
+          <>
+            <strong>Free delivery with {won.pay}.</strong> Add <strong>{formatPrice(next.from - subtotal)}</strong> more to get it
+            with {next.pay} too.
+          </>
+        ) : (
+          <>
+            Add <strong>{formatPrice(next.from - subtotal)}</strong> more for <strong>free delivery</strong>
+            {goals.length > 1 && <> with {next.pay}</>}.
+          </>
+        )}
+      </p>
+      <div className="relative mt-2.5 h-2 rounded-full bg-card" aria-hidden>
+        <div
+          className="h-full rounded-full bg-leaf transition-[width] duration-300"
+          style={{ width: `${Math.min(100, (subtotal / top) * 100)}%` }}
+        />
+        {goals.map((g) => (
+          <span
+            key={g.label}
+            className={cn(
+              "absolute top-1/2 grid size-5 -translate-x-full -translate-y-1/2 place-items-center rounded-full border-2 border-leaf",
+              g.done ? "bg-leaf text-card" : "bg-card",
+            )}
+            style={{ left: `${(g.from / top) * 100}%` }}
+          >
+            {g.done && <Check className="size-3" strokeWidth={4} />}
+          </span>
+        ))}
+      </div>
+      <ul className="mt-2.5 flex text-right leading-tight">
+        {goals.map((g, i) => (
+          <li key={g.label} style={{ width: `${((g.from - (goals[i - 1]?.from ?? 0)) / top) * 100}%` }}>
+            <strong className="block">{formatPrice(g.from)}</strong>
+            {g.label}
+            {g.done && <span className="sr-only">, reached</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
