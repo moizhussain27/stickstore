@@ -11,9 +11,10 @@ import {
   type ReactNode,
 } from "react";
 import type { FillLine, FillOffer } from "@/lib/cart/fill-bag";
+import type { StickerLine } from "@/lib/catalog/stickers";
 import type { CartEvaluation as EngineEvaluation } from "@/lib/promotions/engine";
 
-type CartEvaluation = EngineEvaluation & { fill?: FillOffer[] };
+type CartEvaluation = EngineEvaluation & { fill?: FillOffer[]; topUp?: StickerLine[] };
 
 /** A design made in the Studio. The photo itself is sent on WhatsApp; this is what to print. */
 export type CartDesign = {

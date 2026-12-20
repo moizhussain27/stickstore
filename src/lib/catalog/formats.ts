@@ -1,4 +1,5 @@
 import type { Product } from "@/types/catalog";
+import { isStickerSheet } from "./stickers";
 
 export type FormatChip = { label: string; href: string };
 
@@ -14,6 +15,10 @@ const titleCase = (s: string) => s.replace(/\b(?!(?:of|and|or)\b)([a-z])/g, (m) 
  */
 export function categoryFormats(products: Product[]): FormatChip[] {
   if (products.length === 0) return [];
+
+  // Sticker sheets go by the sheet's name, not by every sticker on it.
+  const sheets = products.filter(isStickerSheet);
+  if (sheets.length) return sheets.slice(0, MAX_NAMED).map((p) => ({ label: p.name, href: `/product/${p.slug}` }));
 
   // A big category is summed up by its options ("A4", "With chain"), not by naming every design.
   if (products.length > MAX_NAMED) {

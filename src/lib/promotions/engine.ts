@@ -9,7 +9,7 @@ import type { Product, Promotion } from "@/types/catalog";
  * 1. Offers ONLY apply to products that:
  *    - have a non-null `promoGroup` (explicit product type), AND
  *    - are explicitly attached to an active `Promotion` (`promotion.productIds`).
- * 2. Excluded products (Coloring Books, Mix Packs, Sticker Packs) have
+ * 2. Excluded products (Coloring Books, Mix Packs) have
  *    `promoGroup = null` and are never eligible.
  * 3. MIX & MATCH: eligibility is calculated per offer group (promoGroup + size),
  *    pooling every design of that type — Frieza A4 + Gohan A4 count together —
@@ -191,7 +191,9 @@ export function variantImage(product: Pick<Product, "images" | "variants">, opti
   for (const [name, value] of Object.entries(options ?? {})) {
     if (new Set(product.variants.map((v) => v.options[name])).size < 2) continue;
     const named = product.images.filter((i) => i.alt?.toLowerCase().includes(value.toLowerCase()));
-    if (named.length > 0 && named.length < product.images.length) return named[0];
+    // "Sticker 1" must not pick up the photo of "Sticker 12".
+    const exact = named.find((i) => i.alt?.toLowerCase() === value.toLowerCase());
+    if (named.length > 0 && named.length < product.images.length) return exact ?? named[0];
   }
   return product.images[0];
 }
@@ -235,6 +237,7 @@ const GROUP_LABELS: Record<string, string> = {
   wanted: "Wanted posters",
   hexagon: "Hexagon posters",
   keychain: "keychains",
+  sticker: "stickers",
   a4: "A4 posters",
   a5: "A5 posters",
 };

@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
+import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
 import { BrandMark } from "@/components/layout/logo";
 import { buttonClass } from "@/components/ui/button";
@@ -272,6 +273,8 @@ export function CartDrawer() {
                       </ul>
                     </div>
                   )}
+
+                  <TopUp className="mt-5" />
                 </div>
 
                 <footer className="border-t-2 border-ink bg-card p-5">

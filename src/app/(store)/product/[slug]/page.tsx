@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductRail } from "@/components/home/product-rail";
 import { ProductDetail } from "@/components/product/product-detail";
+import { StickerSheet } from "@/components/product/sticker-sheet";
+import { isStickerSheet } from "@/lib/catalog/stickers";
 import { RecentOrderToast } from "@/components/product/recent-order-toast";
 import { getActivePromotions, getCollections, getProductBySlug, getProducts, getStoreSettings, isListed } from "@/lib/catalog/queries";
 
@@ -45,6 +47,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const closeness = (p: (typeof next)[number]) => (theme?.productIds.includes(p.id) ? 2 : 0) + (p.categorySlug === product.categorySlug ? 1 : 0);
   const related = [3, 2, 1, 0].flatMap((n) => next.filter((p) => closeness(p) === n)).slice(0, 4);
 
+  const Detail = isStickerSheet(product) ? StickerSheet : ProductDetail;
+
   return (
     <>
       <section className="container-x pb-16 pt-8 md:pb-20 md:pt-12">
@@ -60,7 +64,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <span className="font-semibold text-ink">{product.name}</span>
         </nav>
 
-        <ProductDetail
+        <Detail
           product={product}
           promotions={promotions}
           minOrderTotal={settings.minOrderTotal}

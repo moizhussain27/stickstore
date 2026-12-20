@@ -1,6 +1,7 @@
 import "server-only";
 
 import { fillOffers, type FillOffer } from "@/lib/cart/fill-bag";
+import { topUpStickers, type StickerLine } from "@/lib/catalog/stickers";
 import { getActivePromotions, getCollections, getProducts, getStoreSettings } from "@/lib/catalog/queries";
 import { evaluateCart, type CartEvaluation, type CartLineInput, type PaymentMethod } from "@/lib/promotions/engine";
 
@@ -12,7 +13,7 @@ import { evaluateCart, type CartEvaluation, type CartLineInput, type PaymentMeth
 export async function validateCartOnServer(
   items: CartLineInput[],
   paymentMethod: PaymentMethod = "cod",
-): Promise<CartEvaluation & { fill: FillOffer[] }> {
+): Promise<CartEvaluation & { fill: FillOffer[]; topUp: StickerLine[] }> {
   const [products, promotions, storeSettings, collections] = await Promise.all([
     getProducts(),
     getActivePromotions(),
@@ -26,5 +27,9 @@ export async function validateCartOnServer(
     { ...storeSettings, bankTransferEnabled: storeSettings.bank !== null },
     paymentMethod,
   );
-  return { ...evaluation, fill: fillOffers(items, { products, promotions, collections }) };
+  return {
+    ...evaluation,
+    fill: fillOffers(items, { products, promotions, collections }),
+    topUp: evaluation.minOrder.missing > 0 ? topUpStickers(items, { products, collections }) : [],
+  };
 }
