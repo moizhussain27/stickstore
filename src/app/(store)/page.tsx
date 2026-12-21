@@ -10,7 +10,7 @@ import { ShopBy, type ShopByTile } from "@/components/home/shop-by";
 import { offerLabelFor } from "@/components/home/product-rail";
 import { Testimonials } from "@/components/home/testimonials";
 import { WhyUs } from "@/components/home/why-us";
-import { categoryArt, testimonials } from "@/config/home";
+import { categoryArt, chatScreenshots, testimonials } from "@/config/home";
 import { themeArt } from "@/config/theme-art";
 import { categoryFormats } from "@/lib/catalog/formats";
 import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
@@ -56,15 +56,15 @@ export default async function HomePage() {
   const panels: JourneyPanel[] = categories.map((c) => {
     const inCategory = products.filter((p) => p.categorySlug === c.slug);
     const images = [...new Set(inCategory.flatMap((p) => p.images.map((i) => i.url)))];
-    const main = c.imageUrl ?? images[0] ?? "/images/hero-wall-collage.jpg";
     const art = categoryArt[c.slug];
+    const main = art?.image ?? c.imageUrl ?? images[0] ?? "/images/hero-wall-collage.jpg";
     return {
       slug: c.slug,
       name: c.name,
       headline: art?.headline ?? inCategory[0]?.tagline ?? "",
-      description: c.description,
+      description: art?.description ?? c.description,
       image: main,
-      extraImages: images.filter((src) => src !== main).slice(0, 2),
+      extraImages: art?.extraImages ?? images.filter((src) => src !== main).slice(0, 2),
       formatsLabel: art?.formatsLabel ?? "Options",
       formats: categoryFormats(inCategory),
     };
@@ -100,7 +100,7 @@ export default async function HomePage() {
       <FeaturedCollage products={featured.map((p) => toShowcase(p, promotions))} />
       <BestsellerIndex products={bestsellers.map((p) => toShowcase(p, promotions))} />
       <WhyUs />
-      <Testimonials items={testimonials} />
+      <Testimonials items={testimonials} screenshots={chatScreenshots} />
       <FinalCta />
     </>
   );

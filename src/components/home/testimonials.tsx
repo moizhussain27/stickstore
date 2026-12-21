@@ -1,62 +1,82 @@
 import Image from "next/image";
-import type { Testimonial } from "@/config/home";
+import type { ChatScreenshot, Testimonial } from "@/config/home";
 import { cn } from "@/lib/utils";
 
-/** Small tilts so the prints look stuck on by hand, not lined up by a grid. */
-const tilts = ["-rotate-2", "rotate-[1.5deg]", "-rotate-1", "rotate-2", "rotate-1", "-rotate-[1.5deg]"];
-const tapes = ["left-1/2 -translate-x-1/2 -rotate-3", "left-6 -rotate-12", "right-6 rotate-12", "left-1/2 -translate-x-1/2 rotate-2"];
+/** People send a message in pieces: "…" or "......" in a quote marks where one bubble ended. */
+const bubbles = (quote: string) =>
+  quote
+    .split(/\s*(?:…|\.{3,})\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** A chat app's dark wallpaper: faint doodle dots over near-black green. */
+const WALLPAPER =
+  "bg-[#0b141a] bg-[radial-gradient(rgb(255_255_255/0.035)_1px,transparent_1.5px)] [background-size:14px_14px]";
+
+/** Received-message bubble; the first in a run gets the little tail on its top-left corner. */
+function Bubble({ tail, className, children }: { tail?: boolean; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn("relative max-w-[85%] rounded-lg bg-[#202c33] text-[#e9edef] shadow-[0_1px_0.5px_rgb(0_0_0/0.13)]", tail && "rounded-tl-none", className)}>
+      {tail && (
+        <span aria-hidden className="absolute -left-2 top-0 h-3 w-2 bg-[#202c33] [clip-path:polygon(0_0,100%_0,100%_100%)]" />
+      )}
+      {children}
+    </div>
+  );
+}
 
 /**
- * Photos and messages customers sent us, taped to an ink wall like prints. A swipe rail on
- * phones, a loose grid from tablet up. Renders nothing until there are genuine ones in
- * src/config/home.ts — never placeholder quotes.
+ * What customers sent us, shown the way it arrived: their photo, then their message as chat
+ * bubbles in their own words. Whole screenshots go first, as sent. No names, ratings or
+ * timestamps are added. Renders nothing until there are genuine ones in src/config/home.ts.
  */
-export function Testimonials({ items }: { items: Testimonial[] }) {
-  if (!items.length) return null;
+export function Testimonials({ items, screenshots = [] }: { items: Testimonial[]; screenshots?: ChatScreenshot[] }) {
+  if (!items.length && !screenshots.length) return null;
   return (
-    <section
-      id="reviews"
-      className="scroll-mt-20 overflow-hidden border-y-2 border-ink bg-ink py-20 text-paper md:py-28"
-      aria-labelledby="testimonials-title"
-    >
+    <section id="reviews" className="scroll-mt-20 overflow-hidden bg-ink py-20 text-paper md:py-28" aria-labelledby="testimonials-title">
       <div className="container-x flex flex-wrap items-end justify-between gap-6">
-        <h2
-          id="testimonials-title"
-          className="text-[clamp(2.6rem,8vw,6.5rem)] leading-[0.9] font-black tracking-[-0.04em]"
-        >
-          Their walls.
+        <h2 id="testimonials-title" className="text-[clamp(2.6rem,8vw,6.5rem)] leading-[0.9] font-black tracking-[-0.04em]">
+          Straight from
           <br />
-          <span className="text-sun">Their words.</span>
+          <span className="text-sun">our inbox.</span>
         </h2>
-        <p className="max-w-xs text-sm leading-relaxed text-paper/70">
-          Real parcels, photographed by the people who ordered them. Messages are in their own words.
+        <p className="max-w-xs text-sm leading-relaxed text-paper/65">
+          Photos and messages customers sent us after their parcel arrived. Their words, their spelling.
         </p>
       </div>
 
       <ul
         tabIndex={0}
-        aria-label="Customer reviews"
+        aria-label="Customer messages"
         className={cn(
-          "no-scrollbar mt-12 flex snap-x gap-6 overflow-x-auto pt-4 pb-6",
+          "no-scrollbar mt-12 flex snap-x items-start gap-4 overflow-x-auto pb-4",
           "[--edge:clamp(1rem,4vw,2.5rem)] [padding-inline:var(--edge)] [scroll-padding-inline:var(--edge)]",
-          "md:container-x md:grid md:snap-none md:grid-cols-3 md:gap-x-8 md:gap-y-12 md:overflow-visible lg:grid-cols-4",
+          "md:container-x md:block md:columns-2 md:gap-5 md:overflow-visible lg:columns-3",
         )}
       >
-        {items.map((t, i) => (
-          <li key={t.photo} className="w-[min(74vw,17rem)] shrink-0 snap-start md:w-auto">
-            <figure
-              className={cn(
-                "group relative flex h-full flex-col bg-paper p-2.5 pb-4 text-ink shadow-[6px_6px_0_0_var(--color-peel)]",
-                "transition-transform duration-300 ease-out hover:z-10 hover:rotate-0 hover:-translate-y-1 motion-reduce:transition-none",
-                tilts[i % tilts.length],
-              )}
-            >
-              <span aria-hidden className={cn("tape -top-3 z-10", tapes[i % tapes.length])} />
-              <div className="relative aspect-[4/5] overflow-hidden bg-paper-deep">
-                <Image src={t.photo} alt={t.alt} fill sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 74vw" className="object-cover" />
-              </div>
-              <blockquote className="mt-3.5 px-1.5 font-display text-[0.95rem] leading-snug font-bold">
-                &ldquo;{t.quote}&rdquo;
+        {screenshots.map((s) => (
+          <li key={s.src} className="w-[min(82vw,22rem)] shrink-0 snap-start md:mb-5 md:w-auto md:break-inside-avoid">
+            <figure className="overflow-hidden rounded-2xl border border-white/10">
+              <Image src={s.src} alt={s.alt} width={s.width} height={s.height} sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 82vw" className="h-auto w-full" />
+              <figcaption className="bg-white/5 px-4 py-2.5 text-xs text-paper/55">Screenshot, as the customer sent it</figcaption>
+            </figure>
+          </li>
+        ))}
+
+        {items.map((t) => (
+          <li key={t.photo} className="w-[min(82vw,22rem)] shrink-0 snap-start md:mb-5 md:w-auto md:break-inside-avoid">
+            <figure className={cn("flex flex-col items-start gap-[3px] overflow-hidden rounded-2xl border border-white/[0.06] px-4 py-4 pl-5", WALLPAPER)}>
+              <Bubble tail className="w-[85%] p-[3px]">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-md">
+                  <Image src={t.photo} alt={t.alt} fill sizes="(min-width: 1024px) 26vw, (min-width: 768px) 40vw, 72vw" className="object-cover" />
+                </div>
+              </Bubble>
+              <blockquote className="contents">
+                {bubbles(t.quote).map((line, i) => (
+                  <Bubble key={i} className="px-2.5 py-1.5">
+                    <p className="text-[0.9375rem] leading-[1.35]">{line}</p>
+                  </Bubble>
+                ))}
               </blockquote>
             </figure>
           </li>

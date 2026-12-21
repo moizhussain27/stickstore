@@ -4,14 +4,37 @@
  * This file only holds art direction and copy that has no place in the database.
  */
 
-/** Per-category art direction for the scroll journey. Unknown slugs fall back to DB data. */
-export const categoryArt: Record<string, { headline: string; image?: string; formatsLabel?: string }> = {
+/**
+ * Per-category art direction for the scroll journey. Unknown slugs fall back to DB data.
+ * Pictures here are real: our own photos of printed posters and our product shots, never stock.
+ */
+export const categoryArt: Record<
+  string,
+  { headline: string; description?: string; image?: string; extraImages?: string[]; formatsLabel?: string }
+> = {
   "custom-posters": { headline: "Your photo, poster-sized.", formatsLabel: "Formats" },
-  "keychains-pvc-cards": { headline: "Pocket-sized prints.", formatsLabel: "Options" },
-  posters: { headline: "Ready to tape up.", formatsLabel: "Sizes" },
+  "keychains-pvc-cards": {
+    headline: "Your favourite character, on your keys.",
+    description: "With or without chain. Normal Rs 550, laminated Rs 700.",
+    image: "/images/journey/keychain-luffy.webp",
+    extraImages: ["/images/journey/keychain-gojo.webp", "/images/journey/keychain-itachi.webp"],
+    formatsLabel: "Options",
+  },
+  posters: {
+    headline: "Ready to tape up.",
+    image: "/images/journey/posters-main.webp",
+    extraImages: ["/images/journey/posters-wanted.webp", "/images/journey/posters-one-piece.webp"],
+    formatsLabel: "Sizes",
+  },
   "coloring-books": { headline: "Pick five. Colors are free.", formatsLabel: "Books" },
   "mix-packs": { headline: "A whole wall in one bundle.", formatsLabel: "Bundles" },
-  "sticker-packs": { headline: "Stick them on everything.", formatsLabel: "Sheets" },
+  "sticker-packs": {
+    headline: "Stick them on everything.",
+    description: "Laminated die-cut stickers. Rs 100 each, or any 5 for Rs 400.",
+    image: "/images/stickers/one-piece-laminated-sticker-sheet/laptop.webp",
+    extraImages: ["/images/stickers/naruto-laminated-sticker-sheet/sheet.webp", "/images/stickers/doraemon-laminated-sticker-sheet/bottle.webp"],
+    formatsLabel: "Sheets",
+  },
   "name-slips": { headline: "Your name on every book.", formatsLabel: "Designs" },
 };
 
@@ -41,6 +64,13 @@ export const reasons = [
 
 /** How an order goes, start to finish. */
 export const orderSteps = ["Pick it", "Order it", "Pay at your door", "Stick it"] as const;
+
+/** Whole chat screenshots exactly as a customer sent them (no names or numbers in view). */
+export type ChatScreenshot = { src: string; alt: string; width: number; height: number };
+
+export const chatScreenshots: ChatScreenshot[] = [
+  { src: "/images/reviews/chat-01.webp", alt: "A customer's chat: a photo of One Piece posters spread on the floor, then the messages: Amazing quality. So many things under 1k. I will surely order again.", width: 720, height: 643 },
+];
 
 /** A real customer message (WhatsApp, Instagram or TikTok) with the photo they sent of their parcel. */
 export type Testimonial = { quote: string; photo: string; alt: string };

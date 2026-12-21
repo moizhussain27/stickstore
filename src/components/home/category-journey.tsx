@@ -20,6 +20,7 @@ export type JourneyPanel = {
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+const WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
 /**
  * Shop-by-category as a horizontal journey driven by vertical scroll (large screens):
@@ -126,7 +127,7 @@ export function CategoryJourney({ panels }: { panels: JourneyPanel[] }) {
               id="journey-title"
               className="mt-5 text-[clamp(2.6rem,8vw,4.5rem)] font-black uppercase leading-[0.88] tracking-[-0.05em] scene:mt-0 scene:text-[clamp(3.2rem,5.4vw,6.2rem)]"
             >
-              {panels.length === 6 ? "Six" : panels.length} ways to make it <span className="text-peel">yours.</span>
+              {WORDS[panels.length] ?? panels.length} ways to make it <span className="text-peel">yours.</span>
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-card/65 md:text-base scene:mt-0">
               Custom prints made from your photos, ready-made designs, stickers and coloring books.
@@ -186,7 +187,7 @@ function Panel({ panel, index, total }: { panel: JourneyPanel; index: number; to
         data-num
         aria-hidden
         className={cn(
-          "pointer-events-none absolute hidden select-none font-display text-[30vw] font-black leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_rgb(255_255_255/0.09)] scene:block",
+          "pointer-events-none absolute hidden select-none font-display text-[30vw] font-black leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_rgb(255_255_255/0.05)] scene:block",
           flip ? "-left-[2vw] top-[-6vh]" : "-right-[2vw] bottom-[-10vh]",
         )}
       >

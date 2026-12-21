@@ -18,7 +18,10 @@ export function categoryFormats(products: Product[]): FormatChip[] {
 
   // Sticker sheets go by the sheet's name, not by every sticker on it.
   const sheets = products.filter(isStickerSheet);
-  if (sheets.length) return sheets.slice(0, MAX_NAMED).map((p) => ({ label: p.name, href: `/product/${p.slug}` }));
+  if (sheets.length)
+    return sheets
+      .slice(0, MAX_NAMED)
+      .map((p) => ({ label: p.name.replace(/\s*Laminated Sticker Sheet\s*/i, " ").trim(), href: `/product/${p.slug}` }));
 
   // A big category is summed up by its options ("A4", "With chain"), not by naming every design.
   if (products.length > MAX_NAMED) {
