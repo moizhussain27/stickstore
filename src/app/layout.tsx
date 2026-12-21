@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     title: `${siteConfig.name} — Custom Posters, Keychains & Sticker Packs`,
     description: siteConfig.description,
-    images: [{ url: "/images/hero-wall-collage.jpg", width: 1152, height: 864, alt: "STICKSTORE posters, keychains, and stickers" }],
+    images: [{ url: "/images/real/og.jpg", width: 1200, height: 900, alt: "STICKSTORE anime posters, printed and laid out on a red rug" }],
   },
   twitter: { card: "summary_large_image" },
 };

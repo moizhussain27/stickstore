@@ -43,12 +43,12 @@ export function FinalCta() {
         {/* Side prints (decorative, large screens) */}
         <div data-print="l" aria-hidden className="absolute left-[3vw] top-[18%] hidden aspect-[3/4] w-[13vw] bg-card p-[0.6vw] shadow-lift lg:block">
           <div className="relative h-full w-full overflow-hidden">
-            <Image src="/images/wanted-poster.jpg" alt="" fill sizes="14vw" className="object-cover" />
+            <Image src="/images/real/wanted.webp" alt="" fill sizes="14vw" className="object-cover" />
           </div>
         </div>
         <div data-print="r" aria-hidden className="absolute bottom-[14%] right-[3vw] hidden aspect-[3/4] w-[12vw] bg-card p-[0.6vw] shadow-lift lg:block">
           <div className="relative h-full w-full overflow-hidden">
-            <Image src="/images/hexagon-posters.jpg" alt="" fill sizes="13vw" className="object-cover" />
+            <Image src="/images/real/gojo-set.webp" alt="" fill sizes="13vw" className="object-cover" />
           </div>
         </div>
 

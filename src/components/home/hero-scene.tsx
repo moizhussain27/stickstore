@@ -21,7 +21,7 @@ type FloatingPrint = {
 
 const prints: FloatingPrint[] = [
   {
-    src: "/images/wanted-poster.jpg",
+    src: "/images/real/wanted.webp",
     className: "left-[-3%] top-[-9%] w-[31%] lg:motion-reduce:w-[15%] scene:left-[25.5vw] scene:top-[39vh] scene:w-[10vw]",
     rotate: -9,
     lift: 95,
@@ -31,7 +31,7 @@ const prints: FloatingPrint[] = [
     tape: true,
   },
   {
-    src: "/images/keychain-card.jpg",
+    src: "/images/journey/keychain-luffy.webp",
     className: "bottom-[-10%] right-[-2%] w-[27%] lg:motion-reduce:w-[13%] scene:bottom-auto scene:right-[22.5vw] scene:top-[68vh] scene:w-[9.5vw]",
     rotate: 8,
     lift: 130,
@@ -40,7 +40,7 @@ const prints: FloatingPrint[] = [
     delay: 0.7,
   },
   {
-    src: "/images/sticker-pack.jpg",
+    src: "/images/real/stickers.webp",
     className: "right-[3%] top-[-12%] w-[24%] lg:motion-reduce:w-[12%] scene:right-[5vw] scene:top-[13vh] scene:w-[8.5vw]",
     rotate: 6,
     lift: 70,
@@ -218,8 +218,8 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
             >
               <div data-media-img className="absolute inset-0 will-change-transform">
                 <Image
-                  src="/images/hero-wall-collage.jpg"
-                  alt="A wall styled with STICKSTORE posters, hexagon prints, a wanted poster, keychains and stickers"
+                  src="/images/real/hero-posters.webp"
+                  alt="Dozens of our anime posters, printed and laid out on a red rug"
                   fill
                   priority
                   fetchPriority="high"

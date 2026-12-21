@@ -10,13 +10,13 @@ type Segment = { text: string; accent?: boolean } | { image: string; alt: string
 
 const statement: Segment[] = [
   { text: "STICKSTORE prints the things that make a space feel like yours —" },
-  { image: "/images/custom-portrait.jpg", alt: "Custom portrait poster" },
+  { image: "/images/real/gojo-set.webp", alt: "A set of our Gojo posters" },
   { text: "custom posters", accent: true },
   { text: "from your own photos," },
-  { image: "/images/keychain-card.jpg", alt: "PVC keychain cards" },
+  { image: "/images/journey/keychain-gojo.webp", alt: "Our Gojo keychain" },
   { text: "keychains", accent: true },
   { text: "for your pocket and" },
-  { image: "/images/sticker-pack.jpg", alt: "Sticker pack" },
+  { image: "/images/real/stickers.webp", alt: "Our Solo Leveling sticker sheets" },
   { text: "stickers", accent: true },
   { text: "for everything else. Pick a format, send your picture, pay when it arrives." },
 ];

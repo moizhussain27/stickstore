@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ShopCatalog } from "@/components/shop/shop-catalog";
+import { categoryArt } from "@/config/home";
 import { getWelcomeOffer } from "@/lib/catalog/welcome-offer";
 import { getActivePromotions, getCategories, getCollections, getProducts } from "@/lib/catalog/queries";
 
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!category) return { title: "Category Not Found" };
   return {
     title: category.name,
-    description: category.description ?? `Shop ${category.name} at STICKSTORE.`,
+    description: categoryArt[slug]?.description ?? category.description ?? `Shop ${category.name} at STICKSTORE.`,
     openGraph: category.imageUrl ? { images: [{ url: category.imageUrl }] } : undefined,
   };
 }
@@ -60,8 +61,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         <div className="max-w-2xl">
           <p className="label mb-3 text-peel">Category</p>
           <h1 className="text-[clamp(2.3rem,5.2vw,4.2rem)] font-black">{category.name}</h1>
-          {category.description && (
-            <p className="mt-4 text-base leading-relaxed text-ink-soft">{category.description}</p>
+          {/* Our own wording wins where we keep it up to date in code (current prices and deals). */}
+          {(categoryArt[slug]?.description ?? category.description) && (
+            <p className="mt-4 text-base leading-relaxed text-ink-soft">{categoryArt[slug]?.description ?? category.description}</p>
           )}
         </div>
         <p className="label shrink-0 rounded-full border-2 border-ink bg-card px-4 py-2 shadow-sticker-sm">

@@ -65,8 +65,8 @@ export default function AboutPage() {
         <div className="lg:col-span-6">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border-2 border-ink bg-paper-deep shadow-sticker-lg">
             <Image
-              src="/images/hero-wall-collage.jpg"
-              alt="STICKSTORE posters, hexagon prints, keychains, and stickers displayed on a wall"
+              src="/images/real/hero-posters.webp"
+              alt="Dozens of our anime posters, printed and laid out on a red rug"
               fill
               priority
               sizes="(min-width: 1024px) 48vw, 96vw"
