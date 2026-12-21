@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
     // One format and a long cache: hundreds of designs, each resized once and kept.
     formats: ["image/webp"],
     minimumCacheTTL: 2678400,
+    // Few widths, so each picture is made in only a few sizes: more of them are ready in the cache,
+    // and the free plan's monthly allowance of new sizes lasts. A phone's product card and its
+    // product page share the 750 version. `npm run warm-images` makes them ahead of customers.
+    deviceSizes: [750, 1080, 1600, 2048],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: supabaseHostname
       ? [{ protocol: "https", hostname: supabaseHostname, pathname: "/storage/v1/object/public/**" }]
       : [],

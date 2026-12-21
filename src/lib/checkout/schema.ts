@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 const phoneRegex = /^[+\d][\d\s\-()]{6,22}$/;
+/** A Pakistani mobile: 03XX-XXXXXXX, or the same with +92 / 0092 / 92 in front. */
+const pkMobile = /^(?:\+92|0092|92|0)3\d{9}$/;
+export const isPakistaniMobile = (v: string) => pkMobile.test(v.replace(/[\s\-()]/g, ""));
 
 export const checkoutCustomerSchema = z
   .object({
@@ -8,7 +11,8 @@ export const checkoutCustomerSchema = z
     phone: z
       .string()
       .trim()
-      .regex(phoneRegex, "Enter a valid phone number (e.g. 0300-1234567)."),
+      .max(30)
+      .refine(isPakistaniMobile, "Enter a Pakistani mobile number, e.g. 0300-1234567."),
     differentWhatsapp: z.boolean().default(false),
     whatsapp: z.string().trim().max(30).optional().default(""),
     email: z
@@ -22,6 +26,8 @@ export const checkoutCustomerSchema = z
     city: z.string().trim().min(2, "Please enter your city.").max(80),
     postalCode: z.string().trim().max(20).optional().default(""),
     notes: z.string().trim().max(600).optional().default(""),
+    /** Hidden from people, so only bots fill it in. An order with it filled is refused. */
+    hpCheck: z.string().max(200).optional().default(""),
   })
   .superRefine((data, ctx) => {
     if (data.differentWhatsapp) {

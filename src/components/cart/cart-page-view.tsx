@@ -189,17 +189,19 @@ export function CartPageView() {
                           <p className="mt-0.5 text-xs font-medium text-ink-soft sm:text-sm">{item.variantName}</p>
                           <DesignLines item={item} max={4} />
                           <div className="mt-2 flex flex-wrap gap-1.5">
-                            {line?.eligibleForOffers ? (
-                              <span className="rounded-full bg-peel-soft px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-peel">
-                                {line.freeQuantity > 0
-                                  ? `${line.freeQuantity} of these free`
-                                  : "Offer eligible · mix with any design"}
-                              </span>
-                            ) : (
-                              <span className="rounded-full bg-paper-deep px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-ink-soft">
-                                Bundle / excluded from BOGO
-                              </span>
-                            )}
+                            {/* Shown once the server has checked the bag, so it never says the wrong thing first. */}
+                            {line &&
+                              (line.eligibleForOffers ? (
+                                <span className="rounded-full bg-peel-soft px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-peel">
+                                  {line.freeQuantity > 0
+                                    ? `${line.freeQuantity} of these free`
+                                    : "Offer eligible · mix with any design"}
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-paper-deep px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-ink-soft">
+                                  Not part of offers
+                                </span>
+                              ))}
                           </div>
                         </div>
 
@@ -239,7 +241,7 @@ export function CartPageView() {
                             {payable !== null ? (
                               <PriceWithWas price={payable} was={listPrice !== null ? listPrice * item.quantity : null} wasClassName="text-sm" />
                             ) : (
-                              <span className="text-sm text-ink-mute">Price TBD</span>
+                              <span className="text-sm text-ink-mute">{evaluation ? "Ask us" : "…"}</span>
                             )}
                           </p>
                           {unitPrice !== null && (
@@ -347,8 +349,10 @@ export function CartPageView() {
               <dd className="font-mono font-semibold text-ink">
                 {evaluation && !evaluation.hasUnpricedItems ? (
                   <PriceWithWas price={evaluation.totals.payableSubtotal} was={evaluation.totals.grossSubtotal} />
+                ) : evaluation ? (
+                  "Ask us"
                 ) : (
-                  "Price TBD"
+                  "…"
                 )}
               </dd>
             </div>
@@ -361,7 +365,9 @@ export function CartPageView() {
                     : formatPrice(0)
                   : evaluation && evaluation.totals.freeItemCount > 0
                     ? `${evaluation.totals.freeItemCount} free`
-                    : "—"}
+                    : evaluation
+                      ? "—"
+                      : "…"}
               </dd>
             </div>
             <div className="flex justify-between text-ink-soft">
@@ -371,7 +377,9 @@ export function CartPageView() {
                   ? evaluation.totals.shippingTotal === 0
                     ? "Free"
                     : formatPrice(evaluation.totals.shippingTotal)
-                  : "Calculated at checkout"}
+                  : evaluation
+                    ? "Calculated at checkout"
+                    : "…"}
               </dd>
             </div>
 
@@ -380,7 +388,9 @@ export function CartPageView() {
               <dd className="font-mono text-2xl font-bold text-ink">
                 {evaluation && !evaluation.hasUnpricedItems
                   ? formatPrice(evaluation.totals.finalTotal)
-                  : "Set in Admin"}
+                  : evaluation
+                    ? "—"
+                    : "…"}
               </dd>
             </div>
           </dl>

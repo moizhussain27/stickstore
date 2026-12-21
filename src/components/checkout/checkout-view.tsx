@@ -53,6 +53,7 @@ export function CheckoutView() {
       city: "",
       postalCode: "",
       notes: "",
+      hpCheck: "",
     },
   });
 
@@ -130,7 +131,7 @@ export function CheckoutView() {
   };
 
   // Shown in the order summary on desktop and in the bottom bar on phones.
-  const problems = (
+  const alerts = (
     <>
       {(serverError || (validationError && !evaluation)) && (
         <p role="alert" className="rounded-2xl bg-peel-soft p-3.5 text-sm font-medium text-peel-deep">
@@ -144,6 +145,11 @@ export function CheckoutView() {
           ))}
         </ul>
       )}
+    </>
+  );
+  // On phones these sit in the page, not the bottom bar, so the bar stays small and never covers the form.
+  const notices = (
+    <>
       <MinimumOrderNotice evaluation={evaluation} className="text-sm" />
       <BooksNotice evaluation={evaluation} className="text-sm" />
     </>
@@ -177,6 +183,7 @@ export function CheckoutView() {
       </header>
 
       <SavingsBanner evaluation={evaluation} />
+      <div className="mt-6 space-y-3 empty:hidden lg:hidden">{notices}</div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-start xl:gap-12">
         <form
@@ -262,6 +269,11 @@ export function CheckoutView() {
                 </>
               )}
             </FieldGroup>
+            {/* A trap for bots: people never see or reach this field. */}
+            <div aria-hidden className="absolute -left-[10000px] top-auto size-px overflow-hidden">
+              <label htmlFor="co-hp-check">Leave this empty</label>
+              <input id="co-hp-check" type="text" tabIndex={-1} autoComplete="off" {...register("hpCheck")} />
+            </div>
             {!showExtras && (
               <button
                 type="button"
@@ -322,7 +334,8 @@ export function CheckoutView() {
             total={total}
           >
             <div className="mt-5 hidden space-y-3 lg:block">
-              {problems}
+              {alerts}
+              {notices}
               {orderButton("w-full")}
             </div>
           </OrderSummary>
@@ -348,10 +361,14 @@ export function CheckoutView() {
 
       {/* Phones: total and order button stay in reach */}
       <div className="sticky bottom-3 z-30 mt-8 space-y-3 rounded-3xl border-2 border-ink bg-card p-3 shadow-sticker lg:hidden">
-        {problems}
+        {alerts}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="shrink-0 pl-2 font-display font-black leading-none tracking-tight">
-            {priced && evaluation && evaluation.totals.grossSubtotal > payable && (
+            {belowMinimum && evaluation ? (
+              <span className="mb-1.5 block text-xs font-extrabold text-peel-deep">
+                Add {formatPrice(evaluation.minOrder.missing)} more
+              </span>
+            ) : priced && evaluation && evaluation.totals.grossSubtotal > payable && (
               <span className="mb-1.5 block text-xs font-extrabold text-peel-deep">
                 You save {formatPrice(evaluation.totals.grossSubtotal - payable)}
               </span>

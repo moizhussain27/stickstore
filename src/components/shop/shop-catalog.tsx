@@ -12,6 +12,9 @@ import type { Category, Product, Promotion } from "@/types/catalog";
 
 type SortKey = "featured" | "bestsellers" | "name-asc" | "price-asc" | "price-desc";
 
+/** Lowercase letters and digits only. */
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
 export function ShopCatalog({
   products,
   categories,
@@ -58,8 +61,22 @@ export function ShopCatalog({
     return new Set(listed.map((p) => promoProductIds.has(p.id))).size > 1;
   }, [products, lockedCategorySlug, promoProductIds]);
 
+  // Each product's searchable text, letters and digits only, so "spider man", "spider-man"
+  // and "spiderman" all find Spider-Man. Fields stay apart so a match can't run across two.
+  const searchText = useMemo(
+    () =>
+      new Map(
+        products.map((p) => [
+          p.id,
+          [p.name, p.categoryName, p.tagline ?? "", p.description ?? "", ...p.variants.map((v) => v.name)].map(squash).join("|"),
+        ]),
+      ),
+    [products],
+  );
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const whole = words.join("");
     const inTheme = theme === "all" ? null : new Set(themes.find((t) => t.slug === theme)?.productIds);
     const list = products.filter((p) => {
       if (lockedCategorySlug) {
@@ -69,15 +86,10 @@ export function ShopCatalog({
       }
       if (inTheme && !inTheme.has(p.id)) return false;
       if (offersOnly && !promoProductIds.has(p.id)) return false;
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        (p.tagline?.toLowerCase().includes(q) ?? false) ||
-        (p.description?.toLowerCase().includes(q) ?? false) ||
-        // Options carry the names people search for: each coloring book, sticker and character.
-        p.variants.some((v) => v.name.toLowerCase().includes(q))
-      );
+      if (!whole) return true;
+      // Options carry the names people search for: each coloring book, sticker and character.
+      const text = searchText.get(p.id) ?? "";
+      return text.includes(whole) || words.every((w) => text.includes(w));
     });
 
     const sorted = [...list];
@@ -95,7 +107,7 @@ export function ShopCatalog({
       return Number(b.isFeatured) - Number(a.isFeatured);
     });
     return sorted;
-  }, [products, lockedCategorySlug, selectedCategory, theme, themes, offersOnly, query, sort, promoProductIds]);
+  }, [products, searchText, lockedCategorySlug, selectedCategory, theme, themes, offersOnly, query, sort, promoProductIds]);
 
   const hasActiveFilters = Boolean(query.trim() || (!lockedCategorySlug && selectedCategory !== "all") || theme !== "all" || offersOnly);
 
@@ -125,7 +137,7 @@ export function ShopCatalog({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search posters, wanted, keychains, stickers..."
-              className="h-11 w-full rounded-full border-2 border-ink bg-paper pl-11 pr-10 text-sm text-ink placeholder:text-ink-mute focus:bg-card focus:outline-none focus:ring-2 focus:ring-peel"
+              className="h-11 w-full rounded-full border-2 border-ink bg-paper pl-11 pr-10 text-sm [&::-webkit-search-cancel-button]:hidden text-ink placeholder:text-ink-mute focus:bg-card focus:outline-none focus:ring-2 focus:ring-peel"
             />
             {query && (
               <button

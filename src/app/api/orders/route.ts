@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateCartOnServer } from "@/lib/cart/server";
 import { CATALOG_TAG } from "@/lib/catalog/queries";
 import { RECENT_ORDERS_TAG } from "@/lib/orders/recent";
+import { clientIp, recordOrder, tooManyOrders } from "@/lib/checkout/rate-limit";
 import { createOrderPayloadSchema } from "@/lib/checkout/schema";
 import { signOrderToken } from "@/lib/checkout/token";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,6 +29,21 @@ export async function POST(request: Request) {
     }
 
     const { customer, items, paymentMethod } = parsed.data;
+
+    // 0. Bots: the hidden field is filled in, or this connection has placed too many orders lately.
+    if (customer.hpCheck) {
+      return NextResponse.json({ error: "Could not place your order. Please try again." }, { status: 400 });
+    }
+    const ip = clientIp(request);
+    if (await tooManyOrders(ip)) {
+      return NextResponse.json(
+        {
+          error:
+            "Too many orders from this connection. Please wait a few minutes, or message us on WhatsApp and we'll take your order.",
+        },
+        { status: 429 },
+      );
+    }
 
     // 1. Re-run authoritative server-side pricing & promotion validation
     const evaluation = await validateCartOnServer(items, paymentMethod);
@@ -146,6 +162,7 @@ export async function POST(request: Request) {
     revalidateTag(CATALOG_TAG, { expire: 0 });
     // Fresh entry for the storefront's real "recent orders" feed.
     revalidateTag(RECENT_ORDERS_TAG, { expire: 0 });
+    await recordOrder(ip);
 
     const token = signOrderToken(orderNumber);
     const redirectUrl = `/order/${encodeURIComponent(orderNumber)}?t=${encodeURIComponent(token)}`;

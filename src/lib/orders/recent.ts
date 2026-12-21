@@ -13,7 +13,9 @@ const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m)
 /**
  * REAL recent orders for the storefront "just ordered" toasts — never invented.
  * Exposes only a first name, city, the first product and the time (customers are told
- * at checkout). Cancelled orders and anything older than 14 days are excluded.
+ * at checkout). Only orders the store has confirmed in Admin are shown, so nobody can put
+ * words on the site by placing a fake order. Products no longer on sale and anything
+ * older than 14 days are left out.
  */
 export async function getRecentOrders(): Promise<RecentOrder[]> {
   "use cache";
@@ -25,23 +27,28 @@ export async function getRecentOrders(): Promise<RecentOrder[]> {
   const { data, error } = await createAdminClient()
     .from("orders")
     .select("customer_name, city, created_at, order_items ( product_name, product:products ( slug, is_active ) )")
-    .neq("status", "cancelled")
+    .in("status", ["confirmed", "processing", "shipped", "delivered"])
     .gte("created_at", since)
     .order("created_at", { ascending: false })
-    .limit(15);
+    .limit(30);
   if (error || !data) return [];
 
   return data
-    .map((o) => {
+    .flatMap((o) => {
       const item = (o.order_items as unknown as { product_name: string; product: { slug: string; is_active: boolean } | null }[])?.[0];
+      // A product no longer on sale isn't advertised.
+      if (!item?.product?.is_active) return [];
       const first = String(o.customer_name ?? "").trim().split(/\s+/)[0]?.slice(0, 16) ?? "";
-      return {
-        firstName: titleCase(first),
-        city: titleCase(String(o.city ?? "").trim().slice(0, 30)),
-        product: item?.product_name ?? "",
-        productSlug: item?.product?.is_active ? item.product.slug : null,
-        at: o.created_at as string,
-      };
+      return [
+        {
+          firstName: titleCase(first),
+          city: titleCase(String(o.city ?? "").trim().slice(0, 30)),
+          product: item.product_name ?? "",
+          productSlug: item.product.slug,
+          at: o.created_at as string,
+        },
+      ];
     })
-    .filter((o) => o.firstName && o.city && o.product);
+    .filter((o) => o.firstName && o.city && o.product)
+    .slice(0, 15);
 }
