@@ -153,13 +153,14 @@ export function ProductDetail({
             onPointerMove={onZoomMove}
             className="group/zoom relative aspect-[4/5] w-full overflow-hidden bg-paper-deep [@media(hover:hover)]:cursor-zoom-in"
           >
+            {/* Phones ask for the 750px picture: sharp at 2x, and the same file the shop grid already loaded, so it shows at once. */}
             {activeImage && (
               <Image
                 src={activeImage.url}
                 alt={activeImage.alt ?? product.name}
                 fill
                 priority
-                sizes="(min-width: 1024px) 46vw, 96vw"
+                sizes="(min-width: 1024px) 46vw, 56vw"
                 className="object-cover transition-transform duration-300 ease-out [transform-origin:var(--zx,50%)_var(--zy,50%)] motion-reduce:transition-none [@media(hover:hover)]:group-hover/zoom:scale-[2.2]"
               />
             )}
@@ -190,7 +191,7 @@ export function ProductDetail({
                     i === activeImgIdx ? "border-peel ring-2 ring-peel/30" : "border-ink/40 hover:border-ink",
                   )}
                 >
-                  <Image src={img.url} alt="" fill sizes="64px" className="object-cover" />
+                  <Image src={img.url} alt="" fill sizes="(min-width: 1024px) 384px, 250px" className="object-cover" />
                 </button>
               </li>
             ))}

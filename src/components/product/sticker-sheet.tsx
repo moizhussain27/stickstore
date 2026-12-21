@@ -61,7 +61,7 @@ export function StickerSheet({
               alt={photo?.alt ?? product.name}
               fill
               priority
-              sizes="(min-width: 1024px) 40vw, 96vw"
+              sizes="(min-width: 1024px) 40vw, 56vw"
               className="object-cover"
             />
           </div>
@@ -79,7 +79,7 @@ export function StickerSheet({
                       i === shown ? "border-peel ring-2 ring-peel/30" : "border-ink/40 hover:border-ink",
                     )}
                   >
-                    <ProductImage src={img.url} label="" alt="" fill sizes="64px" className="object-cover" />
+                    <ProductImage src={img.url} label="" alt="" fill sizes="(min-width: 1024px) 384px, 250px" className="object-cover" />
                   </button>
                 </li>
               ))}

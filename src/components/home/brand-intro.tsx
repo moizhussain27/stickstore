@@ -16,7 +16,7 @@ const statement: Segment[] = [
   { image: "/images/journey/keychain-gojo.webp", alt: "Our Gojo keychain" },
   { text: "keychains", accent: true },
   { text: "for your pocket and" },
-  { image: "/images/real/stickers.webp", alt: "Our Solo Leveling sticker sheets" },
+  { image: "/images/real/stickers-luffy.webp", alt: "Our Luffy sticker sheet" },
   { text: "stickers", accent: true },
   { text: "for everything else. Pick a format, send your picture, pay when it arrives." },
 ];

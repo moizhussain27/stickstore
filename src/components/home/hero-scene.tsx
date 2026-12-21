@@ -40,7 +40,7 @@ const prints: FloatingPrint[] = [
     delay: 0.7,
   },
   {
-    src: "/images/real/stickers.webp",
+    src: "/images/real/stickers-luffy.webp",
     className: "right-[3%] top-[-12%] w-[24%] lg:motion-reduce:w-[12%] scene:right-[5vw] scene:top-[13vh] scene:w-[8.5vw]",
     rotate: 6,
     lift: 70,
@@ -218,8 +218,8 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
             >
               <div data-media-img className="absolute inset-0 will-change-transform">
                 <Image
-                  src="/images/real/hero-posters.webp"
-                  alt="Dozens of our anime posters, printed and laid out on a red rug"
+                  src="/images/real/poster-wall.webp"
+                  alt="A big wall covered in STICKSTORE posters"
                   fill
                   priority
                   fetchPriority="high"
