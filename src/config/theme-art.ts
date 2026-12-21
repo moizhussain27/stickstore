@@ -14,6 +14,6 @@ export const themeArt: Record<string, ThemeArt> = {
   islamic: { src: "/images/themes/islamic.webp", contain: true },
   motivation: { src: "/images/themes/motivation.webp", position: "50% 20%" },
   aesthetic: { src: "/images/themes/aesthetic.webp", position: "50% 22%" },
-  cartoon: { src: "/images/stickers/doraemon-laminated-sticker-sheet/laptop.webp", position: "30% 40%" },
-  tech: { src: "/images/stickers/techy-laminated-sticker-sheet-1/laptop.webp", position: "30% 40%" },
+  cartoon: { src: "/images/themes/cartoon.webp", position: "50% 30%" },
+  tech: { src: "/images/themes/tech.webp", position: "50% 50%" },
 };
