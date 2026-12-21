@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   // Admin product-image uploads go through a server action, one file per request (max 5 MB each).
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
+    // Hostinger's build servers block the loopback connection Turbopack's CSS loader uses;
+    // TURBOPACK_WORKER_THREADS=1 (set only there) runs the loader in worker threads instead.
+    ...(process.env.TURBOPACK_WORKER_THREADS === "1" ? { turbopackPluginRuntimeStrategy: "workerThreads" as const } : {}),
   },
   partialPrefetching: true,
   async redirects() {
