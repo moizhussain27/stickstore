@@ -1,13 +1,13 @@
 "use client";
 
 import { Minus, Plus, ShoppingBag } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
 import { STICKER_GROUP, sheetStickers, stickersCost, type StickerLine } from "@/lib/catalog/stickers";
-import { formatPrice } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
 
 /** A sticker sheet's page: the whole sheet in the photo, every sticker on it sold separately. */
@@ -24,6 +24,14 @@ export function StickerSheet({
 }) {
   const { items, addItem, updateQty, openDrawer } = useCart();
   const stickers = useMemo(() => sheetStickers(product), [product]);
+  // The whole sheet and the photos of it in use; each sticker's own picture is in the list below.
+  const photos = useMemo(() => {
+    const names = new Set(product.variants.map((v) => v.name.toLowerCase()));
+    const shots = product.images.filter((i) => !names.has((i.alt ?? "").toLowerCase()));
+    return shots.length ? shots : product.images.slice(0, 1);
+  }, [product]);
+  const [shown, setShown] = useState(0);
+  const photo = photos[shown] ?? photos[0];
   const offers = useMemo(() => promotions.filter((p) => p.productIds.includes(product.id)).sort((a, b) => a.buyQuantity - b.buyQuantity), [promotions, product.id]);
 
   const inBag = (s: StickerLine) => items.find((i) => i.key === s.variantId);
@@ -45,16 +53,38 @@ export function StickerSheet({
   return (
     <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
       <div className="lg:col-span-5">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] border-2 border-ink bg-paper-deep shadow-sticker lg:sticky lg:top-28">
-          <ProductImage
-            src={product.images[0]?.url ?? null}
-            label={product.name}
-            alt={product.images[0]?.alt ?? product.name}
-            fill
-            priority
-            sizes="(min-width: 1024px) 40vw, 96vw"
-            className="object-cover"
-          />
+        <div className="lg:sticky lg:top-28">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] border-2 border-ink bg-paper-deep shadow-sticker">
+            <ProductImage
+              src={photo?.url ?? null}
+              label={product.name}
+              alt={photo?.alt ?? product.name}
+              fill
+              priority
+              sizes="(min-width: 1024px) 40vw, 96vw"
+              className="object-cover"
+            />
+          </div>
+          {photos.length > 1 && (
+            <ul className="mt-4 flex gap-3 overflow-x-auto pb-1">
+              {photos.map((img, i) => (
+                <li key={img.id}>
+                  <button
+                    type="button"
+                    onClick={() => setShown(i)}
+                    aria-label={img.alt ? `View: ${img.alt}` : `View image ${i + 1}`}
+                    aria-pressed={i === shown}
+                    className={cn(
+                      "relative block h-20 w-16 overflow-hidden rounded-xl border-2 bg-paper-deep transition-all",
+                      i === shown ? "border-peel ring-2 ring-peel/30" : "border-ink/40 hover:border-ink",
+                    )}
+                  >
+                    <ProductImage src={img.url} label="" alt="" fill sizes="64px" className="object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
