@@ -74,7 +74,9 @@ export function ShopCatalog({
         p.name.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q) ||
         (p.tagline?.toLowerCase().includes(q) ?? false) ||
-        (p.description?.toLowerCase().includes(q) ?? false)
+        (p.description?.toLowerCase().includes(q) ?? false) ||
+        // Options carry the names people search for: each coloring book, sticker and character.
+        p.variants.some((v) => v.name.toLowerCase().includes(q))
       );
     });
 

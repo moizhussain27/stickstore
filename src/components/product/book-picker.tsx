@@ -2,7 +2,7 @@
 
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, PriceWithWas, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
@@ -12,6 +12,8 @@ import { productExtras } from "@/config/product-extras";
 import { BOOK_SET, COLORING_GROUP, FREE_BOX_NOTE, FREE_WITH_BOOKS, bookPrice, coloringBooks } from "@/lib/catalog/coloring-books";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/catalog";
+
+const VIDEO_AFTER = 10;
 
 /** The coloring books page: pick any books and add them together. Five or more cost less and bring a free color box. */
 export function BookPicker({ product, minOrderTotal, deliveryRules }: { product: Product; minOrderTotal: number; deliveryRules: DeliveryRules }) {
@@ -27,6 +29,8 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
   const total = chosen.reduce((n, o) => n + picked[o.variantId] * bookPrice(o.price, inBag + count), 0);
   const was = chosen.reduce((n, o) => n + picked[o.variantId] * o.price, 0);
   const each = books.length ? Math.min(...books.map((b) => b.price)) : null;
+  // The video sits in the list after this many books, where people are still scrolling.
+  const videoAfter = Math.min(VIDEO_AFTER, books.length);
 
   // The WhatsApp button moves up, off this page's bar.
   useEffect(() => {
@@ -113,7 +117,8 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
         {books.map((b, i) => {
           const n = picked[b.variantId] ?? 0;
           return (
-            <li key={b.title} className="flex flex-col">
+            <Fragment key={b.title}>
+            <li className="flex flex-col">
               <button
                 type="button"
                 onClick={() => set(b.variantId, Math.min(b.max, n + 1))}
@@ -152,6 +157,17 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
                 </button>
               )}
             </li>
+            {video && i + 1 === videoAfter && (
+              <li className="col-span-full my-4 grid items-center gap-6 rounded-3xl bg-ink p-4 text-card sm:p-6 md:grid-cols-2 lg:gap-12">
+                <LazyVideo name={video.name} label={video.label} width={720} height={900} className="aspect-[4/5] w-full max-w-md rounded-2xl md:justify-self-end" />
+                <div>
+                  <p className="label mb-3 text-sun">Before you pick</p>
+                  <h2 className="text-[clamp(2.2rem,5vw,4rem)] font-black leading-[0.9] tracking-[-0.045em]">Look inside.</h2>
+                  <p className="mt-4 max-w-sm text-base leading-relaxed text-card/75">Real pages from our books, then the covers. Keep scrolling for more characters.</p>
+                </div>
+              </li>
+            )}
+            </Fragment>
           );
         })}
       </ul>
@@ -184,13 +200,9 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
         </div>
       </div>
 
-      <div className="mt-12 grid gap-8 md:grid-cols-2 md:items-center lg:gap-14">
-        {video && (
-          <LazyVideo name={video.name} label={video.label} width={720} height={900} className="aspect-[4/5] w-full max-w-lg rounded-3xl" />
-        )}
+      <div className="mt-12">
         <div>
-          {video && <h2 className="text-[clamp(1.9rem,4vw,3.2rem)] font-black leading-[0.95] tracking-[-0.04em]">Look inside.</h2>}
-          <div className="mt-6 max-w-xl border-t border-line pt-5">
+          <div className="max-w-xl border-t border-line pt-5">
             <DeliveryRulesList rules={deliveryRules} />
             {minOrderTotal > 0 && (
               <p className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">

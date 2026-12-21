@@ -129,7 +129,7 @@ export function CategoryJourney({ panels }: { panels: JourneyPanel[] }) {
               {panels.length === 6 ? "Six" : panels.length} ways to make it <span className="text-peel">yours.</span>
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-card/65 md:text-base scene:mt-0">
-              Custom prints made from your photos, ready-made designs and bundles big enough for a whole wall.
+              Custom prints made from your photos, ready-made designs, stickers and coloring books.
               <span className="mt-4 hidden items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.16em] text-card scene:flex">
                 Keep scrolling <ArrowRight className="size-4 text-peel" aria-hidden />
               </span>

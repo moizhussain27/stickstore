@@ -22,7 +22,7 @@ export default async function ShopPage() {
         <p className="label mb-3 text-peel">Catalogue</p>
         <h1 className="text-[clamp(2.4rem,5.5vw,4.4rem)] font-black">Shop STICKSTORE.</h1>
         <p className="mt-4 text-base leading-relaxed text-ink-soft">
-          Custom prints, keychains, wall bundles, sticker packs, and coloring books — filter by category or search directly below.
+          Custom prints, keychains, sticker packs, and coloring books — filter by category or search directly below.
         </p>
       </header>
 
