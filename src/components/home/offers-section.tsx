@@ -20,7 +20,7 @@ export function OffersSection({ promotions, products }: { promotions: Promotion[
           </Reveal>
           <Reveal delay={0.08} className="md:col-span-5">
             <p className="text-base leading-relaxed text-card/75">
-              Offers apply automatically per product type — A4 unlocks free A4, Wanted unlocks free Wanted, Keychains unlock free Keychains. Coloring books, mix packs, and sticker packs are excluded.
+              Offers apply automatically per product type — A4 unlocks free A4, Wanted unlocks free Wanted, Keychains unlock free Keychains. Coloring books and sticker packs are excluded.
             </p>
           </Reveal>
         </div>

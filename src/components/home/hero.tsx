@@ -129,7 +129,7 @@ export function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.38, ease }}
           >
-            Turn your favorite photos into custom posters, wanted prints, hexagons, and PVC keychains — or grab sticker and wall mix packs ready to go.
+            Turn your favorite photos into custom posters, wanted prints, hexagons, and PVC keychains — or grab laminated sticker sheets ready to go.
           </m.p>
 
           <m.div

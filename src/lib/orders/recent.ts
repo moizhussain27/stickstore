@@ -24,7 +24,7 @@ export async function getRecentOrders(): Promise<RecentOrder[]> {
   const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await createAdminClient()
     .from("orders")
-    .select("customer_name, city, created_at, order_items ( product_name, product:products ( slug ) )")
+    .select("customer_name, city, created_at, order_items ( product_name, product:products ( slug, is_active ) )")
     .neq("status", "cancelled")
     .gte("created_at", since)
     .order("created_at", { ascending: false })
@@ -33,13 +33,13 @@ export async function getRecentOrders(): Promise<RecentOrder[]> {
 
   return data
     .map((o) => {
-      const item = (o.order_items as unknown as { product_name: string; product: { slug: string } | null }[])?.[0];
+      const item = (o.order_items as unknown as { product_name: string; product: { slug: string; is_active: boolean } | null }[])?.[0];
       const first = String(o.customer_name ?? "").trim().split(/\s+/)[0]?.slice(0, 16) ?? "";
       return {
         firstName: titleCase(first),
         city: titleCase(String(o.city ?? "").trim().slice(0, 30)),
         product: item?.product_name ?? "",
-        productSlug: item?.product?.slug ?? null,
+        productSlug: item?.product?.is_active ? item.product.slug : null,
         at: o.created_at as string,
       };
     })

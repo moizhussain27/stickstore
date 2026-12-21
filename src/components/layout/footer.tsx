@@ -16,7 +16,7 @@ export async function Footer() {
             <BrandMark variant="stacked" tone="dark" alt="STICKSTORE" className="h-24 w-auto md:h-28" />
           </Link>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-card/70">
-            Custom posters, keychains, PVC cards, mix packs, sticker packs, and coloring books — printed sharp and delivered with Cash on Delivery.
+            Custom posters, keychains, PVC cards, sticker packs, and coloring books — printed sharp and delivered with Cash on Delivery.
           </p>
         </div>
 
@@ -79,7 +79,7 @@ export async function Footer() {
 
       <div className="container-x flex flex-col gap-2 border-t border-card/15 py-6 text-xs text-card/55 sm:flex-row sm:items-center sm:justify-between">
         <p>© {siteConfig.name}. All rights reserved.</p>
-        <p className="label text-card/50">Posters · Keychains · Stickers · Mix Packs · Coloring Books</p>
+        <p className="label text-card/50">Posters · Keychains · Stickers · Coloring Books</p>
       </div>
     </footer>
   );

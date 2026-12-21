@@ -74,7 +74,7 @@ export function CheckoutView() {
         <BrandMark variant="stacked" tone="light" alt="STICKSTORE" className="h-24 w-auto" />
         <h1 className="mt-6 text-2xl font-black sm:text-3xl">Your bag is empty.</h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          Add posters, keychains, stickers, or mix packs before heading to checkout.
+          Add posters, keychains, stickers, or coloring books before heading to checkout.
         </p>
         <ButtonLink href="/shop" size="lg" className="mt-7">
           Browse the Shop

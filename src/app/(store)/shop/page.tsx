@@ -6,7 +6,7 @@ import { getActivePromotions, getCategories, getProducts, isListed } from "@/lib
 export const metadata: Metadata = {
   title: "Shop All",
   description:
-    "Explore STICKSTORE custom posters, keychains, PVC cards, ready-made posters, coloring books, mix packs, and sticker packs.",
+    "Explore STICKSTORE custom posters, keychains, PVC cards, ready-made posters, coloring books, and sticker packs.",
 };
 
 export default async function ShopPage() {

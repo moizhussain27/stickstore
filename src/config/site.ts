@@ -3,7 +3,7 @@ export const siteConfig = {
   name: "STICKSTORE",
   shortName: "STICKSTORE",
   description:
-    "Custom posters, keychains, PVC cards, mix packs, sticker packs, and coloring books by STICKSTORE. Bold prints delivered with Cash on Delivery.",
+    "Custom posters, keychains, PVC cards, sticker packs, and coloring books by STICKSTORE. Bold prints delivered with Cash on Delivery.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   currency: process.env.NEXT_PUBLIC_CURRENCY_CODE ?? "PKR",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-PK",
@@ -23,6 +23,5 @@ export const mainNav = [
   { label: "Shop All", href: "/shop" },
   { label: "Shop By", href: "/#shop-by" },
   { label: "Customized", href: "/customized" },
-  { label: "Mix Packs", href: "/category/mix-packs" },
   { label: "About", href: "/about" },
 ] as const;

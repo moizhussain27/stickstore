@@ -12,9 +12,12 @@ import { cn } from "@/lib/utils";
 import { CartDrawer } from "./cart-drawer";
 import { BrandMark, Logo } from "./logo";
 
-export type ThemeNavItem = { slug: string; name: string; children: { slug: string; name: string }[] };
+export type NavLink = { slug: string; name: string };
+export type ThemeNavItem = NavLink & { children: NavLink[] };
 
-export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
+const SHOP_BY_HREF = "/#shop-by";
+
+export function Header({ products = [], themes = [] }: { products?: NavLink[]; themes?: ThemeNavItem[] }) {
   const pathname = usePathname();
   const { totalCount: bagCount, openDrawer } = useCart();
   // The saved bag only exists in the browser: show its count once this header has hydrated.
@@ -44,59 +47,82 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
           <nav aria-label="Main" className="hidden lg:block">
             <ul className="flex items-center gap-1">
               {mainNav.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "rounded-full px-3.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card",
-                        active && "bg-ink text-card",
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
+                const isShopBy = item.href === SHOP_BY_HREF && (products.length > 0 || themes.length > 0);
+                const active = isShopBy
+                  ? pathname.startsWith("/category/") || pathname.startsWith("/collections/")
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const pill = cn(
+                  "inline-flex items-center gap-1 rounded-full px-3.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card",
+                  active && "bg-ink text-card",
                 );
-              })}
-              {themes.length > 0 && (
-                <li className="group/themes relative">
-                  <Link
-                    href={`/collections/${themes[0].slug}`}
-                    aria-haspopup="true"
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-3.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card",
-                      pathname.startsWith("/collections/") && "bg-ink text-card",
-                    )}
-                  >
-                    Themes
-                    <ChevronDown className="size-3.5 transition-transform group-hover/themes:rotate-180" aria-hidden />
-                  </Link>
-                  {/* Hover / keyboard-focus dropdown */}
-                  <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/themes:visible group-focus-within/themes:opacity-100 group-hover/themes:visible group-hover/themes:opacity-100">
-                    <div className="flex gap-6 rounded-2xl border-2 border-ink bg-card p-5 shadow-sticker">
-                      {themes.map((t) => (
-                        <div key={t.slug} className="min-w-32">
-                          <Link href={`/collections/${t.slug}`} className="font-display text-sm font-black uppercase tracking-tight hover:text-peel">
-                            {t.name}
-                          </Link>
-                          {t.children.length > 0 && (
-                            <ul className="mt-2 space-y-1.5">
-                              {t.children.map((c) => (
-                                <li key={c.slug}>
-                                  <Link href={`/collections/${c.slug}`} className="text-sm text-ink-soft hover:text-peel">
-                                    {c.name}
+                if (!isShopBy) {
+                  return (
+                    <li key={item.href}>
+                      <Link href={item.href} className={pill}>
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={item.href} className="group/shopby relative">
+                    <Link href={item.href} aria-haspopup="true" className={cn(pill, "group-hover/shopby:bg-ink group-hover/shopby:text-card")}>
+                      {item.label}
+                      <ChevronDown className="size-3.5 transition-transform group-hover/shopby:rotate-180" aria-hidden />
+                    </Link>
+                    {/* Hover / keyboard-focus dropdown: product types on the left, themes on the right. */}
+                    <div className="invisible absolute left-1/2 top-full z-50 w-max max-w-[min(52rem,92vw)] -translate-x-1/2 pt-3 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/shopby:visible group-focus-within/shopby:opacity-100 group-hover/shopby:visible group-hover/shopby:opacity-100">
+                      <div className="flex overflow-hidden rounded-2xl border-2 border-ink bg-card shadow-sticker">
+                        {products.length > 0 && (
+                          <div className="min-w-56 border-r-2 border-ink bg-ink p-5 text-card">
+                            <p className="label mb-3 text-sun">By product</p>
+                            <ul className="space-y-1">
+                              {products.map((p) => (
+                                <li key={p.slug}>
+                                  <Link
+                                    href={`/category/${p.slug}`}
+                                    className={cn(
+                                      "block py-1 font-display text-lg font-black leading-tight tracking-tight transition-colors hover:text-peel",
+                                      pathname === `/category/${p.slug}` && "text-peel",
+                                    )}
+                                  >
+                                    {p.name}
                                   </Link>
                                 </li>
                               ))}
                             </ul>
-                          )}
-                        </div>
-                      ))}
+                          </div>
+                        )}
+                        {themes.length > 0 && (
+                          <div className="p-5">
+                            <p className="label mb-3 text-peel">By theme</p>
+                            <div className="grid grid-cols-[repeat(3,minmax(8.5rem,auto))] gap-x-8 gap-y-5">
+                              {themes.map((t) => (
+                                <div key={t.slug}>
+                                  <Link href={`/collections/${t.slug}`} className="font-display text-sm font-black uppercase tracking-tight hover:text-peel">
+                                    {t.name}
+                                  </Link>
+                                  {t.children.length > 0 && (
+                                    <ul className="mt-1.5 space-y-1">
+                                      {t.children.map((c) => (
+                                        <li key={c.slug}>
+                                          <Link href={`/collections/${c.slug}`} className="text-sm text-ink-soft hover:text-peel">
+                                            {c.name}
+                                          </Link>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </li>
-              )}
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
@@ -177,11 +203,29 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
                       className="flex items-baseline justify-between py-4 font-display text-2xl font-extrabold tracking-tight text-peel sm:text-3xl"
                     >
                       Contact
-                      <span className="label text-card/45">08</span>
+                      <span className="label text-card/45">0{mainNav.length + 1}</span>
                     </Link>
                   </li>
                 </ul>
 
+                {products.length > 0 && (
+                  <div className="mt-8 border-t border-card/15 pt-6">
+                    <p className="label mb-3 text-card/45">Shop by product</p>
+                    <ul className="flex flex-wrap gap-2">
+                      {products.map((p) => (
+                        <li key={p.slug}>
+                          <Link
+                            href={`/category/${p.slug}`}
+                            onClick={() => setMenuOpenPath(null)}
+                            className="inline-flex rounded-full border border-card/25 px-4 py-2 font-display text-base font-extrabold tracking-tight hover:border-peel hover:bg-peel"
+                          >
+                            {p.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {themes.length > 0 && (
                   <div className="mt-8 border-t border-card/15 pt-6">
                     <p className="label mb-3 text-card/45">Shop by theme</p>

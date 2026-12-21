@@ -8,7 +8,7 @@ import { Reveal } from "@/components/ui/reveal";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "The story behind STICKSTORE — custom posters, keychains, PVC cards, mix packs, sticker packs, and coloring books made to stand out.",
+    "The story behind STICKSTORE — custom posters, keychains, PVC cards, sticker packs, and coloring books made to stand out.",
 };
 
 const pillars = [
@@ -49,7 +49,7 @@ export default function AboutPage() {
             STICKSTORE started with a simple idea: decorating your space, laptop, or keyring shouldn&apos;t mean settling for generic prints or waiting weeks for overseas shipping.
           </p>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
-            Whether it&apos;s a custom Wanted poster for a friend&apos;s birthday, a honeycomb of hexagon prints, laminated PVC keychains, a 100-poster wall pack, or coloring books for younger artists — everything is packed carefully and delivered Cash on Delivery.
+            Whether it&apos;s a custom Wanted poster for a friend&apos;s birthday, a honeycomb of hexagon prints, laminated PVC keychains, sticker sheets, or coloring books for younger artists — everything is packed carefully and delivered Cash on Delivery.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/shop" size="lg">

@@ -178,7 +178,7 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
           <div className="mt-6 max-w-md scene:absolute scene:left-[max(2.5rem,calc((100vw-88rem)/2+2.5rem))] scene:top-[60vh] scene:mt-0 scene:w-[max(21vw,19rem)] scene:max-w-[22rem]">
             <p data-fade className="text-base leading-relaxed text-ink-soft md:text-lg scene:text-[clamp(0.95rem,1.15vw,1.1rem)]">
               <span className="anim-fade-up block [animation-delay:420ms]">
-                Custom posters from your photos, PVC keychains, sticker packs and wall-sized mix packs — printed by
+                Custom posters from your photos, PVC keychains and laminated sticker packs — printed by
                 STICKSTORE, paid for on delivery.
               </span>
             </p>
@@ -241,7 +241,7 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
                     Every wall starts blank.
                   </p>
                   <p className="invisible max-w-[22rem] pb-2 text-right text-base leading-relaxed text-card/80 opacity-0">
-                    Six ways to fill it — from a single custom print to a hundred-poster mix pack.
+                    Plenty of ways to fill it — from a single sticker to a wall of posters.
                   </p>
                 </div>
               </div>

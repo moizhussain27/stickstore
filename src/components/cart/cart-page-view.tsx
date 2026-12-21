@@ -45,7 +45,7 @@ export function CartPageView() {
         <BrandMark variant="stacked" tone="light" alt="STICKSTORE" className="h-24 w-auto" />
         <h2 className="mt-6 text-2xl font-black sm:text-3xl">Your bag is empty.</h2>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          Add posters, keychains, sticker packs, mix packs, or coloring books to see automatic offers calculated per product type.
+          Add posters, keychains, sticker packs, or coloring books to see automatic offers calculated per product type.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <ButtonLink href="/shop" size="lg">

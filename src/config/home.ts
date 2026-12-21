@@ -35,7 +35,7 @@ export const reasons = [
   {
     icon: "format",
     title: "A format for every space",
-    body: "A4, A5, Wanted, Hexagon, laminated PVC cards, wall-sized mix packs and sticker packs.",
+    body: "A4, A5, Wanted, Hexagon, laminated PVC cards and laminated sticker packs.",
   },
 ] as const;
 
