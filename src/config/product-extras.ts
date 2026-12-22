@@ -4,6 +4,8 @@ export type ProductExtras = {
   video?: { name: string; label: string };
   /** Where the size chart sits among the pictures: 2 = second, 3 = third. */
   sizeChart?: number;
+  /** Size in words, for products without a size to choose. */
+  size?: string;
   freeTape?: boolean;
 };
 
@@ -23,6 +25,7 @@ export const productExtras: Record<string, ProductExtras> = {
     video: { name: "pvc-card-quality", label: "Close-up of our PVC cards and keychains" },
     // After both photos: with chain, without chain, then the chart.
     sizeChart: 3,
+    size: "8.6 × 5.4 cm, like a bank card",
   },
   "coloring-books": {
     video: { name: "coloring-book-quality", label: "Flipping through the pages of our coloring books, then the covers" },

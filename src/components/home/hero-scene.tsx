@@ -179,7 +179,7 @@ export function HeroScene({ offerLine }: { offerLine: string | null }) {
             <p data-fade className="text-base leading-relaxed text-ink-soft md:text-lg scene:text-[clamp(0.95rem,1.15vw,1.1rem)]">
               <span className="anim-fade-up block [animation-delay:420ms]">
                 Custom posters from your photos, PVC keychains and laminated sticker packs — printed by
-                STICKSTORE, paid for on delivery.
+                STICKSTORE, with Cash on Delivery.
               </span>
             </p>
             <div data-fade className="mt-7">

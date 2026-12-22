@@ -10,7 +10,7 @@ import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-r
 import { Button } from "@/components/ui/button";
 import { PRINT_SIZES, isSizeOption } from "@/lib/catalog/sizes";
 import { PRINT_SHAPES } from "@/lib/studio/config";
-import { offerGroupFor, offerGroupLabel, splitMixAndMatch, variantImage, variantSize } from "@/lib/promotions/engine";
+import { offerGroupFor, offerGroupLabel, offerLabelForCount, splitMixAndMatch, variantImage, variantSize } from "@/lib/promotions/engine";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn, formatPrice, oldPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
@@ -311,6 +311,12 @@ export function ProductDetail({
           </div>
         )}
 
+        {extras.size && (
+          <p className="mt-4 text-sm text-ink-soft">
+            <strong className="text-ink">Size:</strong> {extras.size}
+          </p>
+        )}
+
         {extras.freeTape && (
           <p className="mt-4 flex items-center gap-3 rounded-2xl bg-sun px-4 py-3 text-ink">
             <Gift className="size-5 shrink-0" aria-hidden />
@@ -368,7 +374,7 @@ export function ProductDetail({
                     </span>
                   ) : (
                     <span>
-                      Add {addForFree} more {addForFree === 1 ? offerLabel.replace(/s$/, "") : offerLabel} — {product.isCustomizable ? "a different photo" : "any design"} — and {addForFree === 1 ? "it's" : "they're"}{" "}
+                      Add {addForFree} more {offerLabelForCount(offerLabel, addForFree)} — {product.isCustomizable ? "a different photo" : "any design"} — and {addForFree === 1 ? "it's" : "they're"}{" "}
                       <strong>FREE</strong>
                     </span>
                   )}

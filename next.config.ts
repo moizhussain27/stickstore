@@ -40,6 +40,13 @@ const nextConfig: NextConfig = {
         destination: "https://stickstore.pk/:path",
         permanent: true,
       },
+      // One address for the store, so a customer's bag is always in the same place.
+      {
+        source: "/:path((?!api/|_next/).*)",
+        has: [{ type: "host", value: "www.stickstore.pk" }],
+        destination: "https://stickstore.pk/:path",
+        permanent: true,
+      },
       { source: "/:old(refund-policy|returns|return-policy|shipping-policy|shipping)", destination: "/delivery-returns", permanent: false },
       { source: "/privacy-policy", destination: "/privacy", permanent: false },
       { source: "/terms-and-conditions", destination: "/terms", permanent: false },

@@ -14,7 +14,7 @@ import { WhyUs } from "@/components/home/why-us";
 import { categoryArt, chatScreenshots, testimonials } from "@/config/home";
 import { themeArt } from "@/config/theme-art";
 import { categoryFormats } from "@/lib/catalog/formats";
-import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
+import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts, getStoreSettings } from "@/lib/catalog/queries";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { JsonLd, storeLd } from "@/lib/seo";
 import { formatPrice, fromPrice } from "@/lib/utils";
@@ -31,13 +31,14 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
  * page updates automatically when the admin dashboard edits the catalogue later.
  */
 export default async function HomePage() {
-  const [categories, products, featured, bestsellers, promotions, collections] = await Promise.all([
+  const [categories, products, featured, bestsellers, promotions, collections, settings] = await Promise.all([
     getCategories(),
     getProducts(),
     getFeaturedProducts(6),
     getBestsellers(5),
     getActivePromotions(),
     getCollections(),
+    getStoreSettings(),
   ]);
 
   const shopBy: ShopByTile[] = collections
@@ -91,6 +92,8 @@ export default async function HomePage() {
   const excluded = categories
     .filter((c) => !products.some((p) => p.categorySlug === c.slug && anyOffer.has(p.id)))
     .map((c) => c.name);
+  const forStickers = promotions.filter((p) => !bundles.includes(p)).sort((a, b) => a.buyQuantity - b.buyQuantity)[0];
+  const stickerOffer = forStickers ? { buy: forStickers.buyQuantity, free: forStickers.freeQuantity } : null;
   const firstOffer = offers[0];
 
   return (
@@ -101,10 +104,10 @@ export default async function HomePage() {
       <BrandIntro />
       <CategoryJourney panels={panels} />
       <ShopBy tiles={shopBy} />
-      <OffersStack offers={offers} eligible={eligible} excluded={excluded} />
+      <OffersStack offers={offers} eligible={eligible} excluded={excluded} stickerOffer={stickerOffer} />
       <FeaturedCollage products={featured.map((p) => toShowcase(p, promotions))} />
       <BestsellerIndex products={bestsellers.map((p) => toShowcase(p, promotions))} />
-      <WhyUs />
+      <WhyUs codAdvance={settings.codAdvance} />
       <Testimonials items={testimonials} screenshots={chatScreenshots} />
       <FinalCta />
     </>

@@ -43,7 +43,7 @@ export const reasons = [
   {
     icon: "cash",
     title: "Cash on Delivery",
-    body: "Order now, pay when your prints arrive at your door. No card needed.",
+    body: "Order now, pay the rider in cash when your prints arrive. No card needed.",
   },
   {
     icon: "photo",

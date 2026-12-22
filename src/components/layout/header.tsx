@@ -25,6 +25,8 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
   const [scrolled, setScrolled] = useState(false);
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const menuOpen = menuOpenPath === pathname;
+  // The phone menu already lists some categories as main links.
+  const moreProducts = products.filter((p) => !mainNav.some((n) => n.href === `/category/${p.slug}`));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -49,10 +51,10 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
               {mainNav.map((item) => {
                 const isShopBy = item.href === SHOP_BY_HREF && (products.length > 0 || themes.length > 0);
                 const active = isShopBy
-                  ? pathname.startsWith("/category/") || pathname.startsWith("/collections/")
+                  ? (pathname.startsWith("/category/") && !mainNav.some((n) => n.href === pathname)) || pathname.startsWith("/collections/")
                   : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 const pill = cn(
-                  "inline-flex items-center gap-1 rounded-full px-3.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card",
+                  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card xl:px-3.5",
                   active && "bg-ink text-card",
                 );
                 if (!isShopBy) {
@@ -189,7 +191,7 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
                       <Link
                         href={item.href}
                         onClick={() => setMenuOpenPath(null)}
-                        className="flex items-baseline justify-between border-b border-card/15 py-4 font-display text-2xl font-extrabold tracking-tight transition-colors hover:text-peel sm:text-3xl"
+                        className="flex items-baseline justify-between border-b border-card/15 py-3 font-display text-2xl font-extrabold tracking-tight transition-colors hover:text-peel sm:text-3xl"
                       >
                         {item.label}
                         <span className="label text-card/45">0{i + 1}</span>
@@ -200,7 +202,7 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
                     <Link
                       href="/contact"
                       onClick={() => setMenuOpenPath(null)}
-                      className="flex items-baseline justify-between py-4 font-display text-2xl font-extrabold tracking-tight text-peel sm:text-3xl"
+                      className="flex items-baseline justify-between py-3 font-display text-2xl font-extrabold tracking-tight text-peel sm:text-3xl"
                     >
                       Contact
                       <span className="label text-card/45">0{mainNav.length + 1}</span>
@@ -208,11 +210,11 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
                   </li>
                 </ul>
 
-                {products.length > 0 && (
+                {moreProducts.length > 0 && (
                   <div className="mt-8 border-t border-card/15 pt-6">
-                    <p className="label mb-3 text-card/45">Shop by product</p>
+                    <p className="label mb-3 text-card/45">More products</p>
                     <ul className="flex flex-wrap gap-2">
-                      {products.map((p) => (
+                      {moreProducts.map((p) => (
                         <li key={p.slug}>
                           <Link
                             href={`/category/${p.slug}`}

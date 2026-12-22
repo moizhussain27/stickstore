@@ -86,6 +86,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             codFreeFrom: settings.freeShippingThreshold,
             bankTransferFreeFrom: settings.bankTransferFreeThreshold ?? settings.freeShippingThreshold,
             bankTransferEnabled: settings.bank !== null,
+            codAdvance: settings.codAdvance,
           }}
         />
         <RecentOrderToast />

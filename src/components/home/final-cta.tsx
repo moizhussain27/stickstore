@@ -71,7 +71,7 @@ export function FinalCta() {
           </h2>
           <div data-cta-body className="mt-10 flex flex-col items-center">
             <p className="max-w-md text-base leading-relaxed text-card/70 md:text-lg">
-              Start with one custom print or go all in on a whole wall. Pay when it arrives.
+              Start with one custom print or go all in on a whole wall. Cash on Delivery all over Pakistan.
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/shop" size="lg">

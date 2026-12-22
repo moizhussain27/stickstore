@@ -31,7 +31,7 @@ const pillars = [
   {
     icon: Truck,
     title: "Simple Cash on Delivery",
-    body: "No card required at checkout. Confirm your order, send your custom photos if needed, and pay at your doorstep.",
+    body: "No card required at checkout. Confirm your order, send your custom photos if needed, and pay the rider in cash at your doorstep.",
   },
 ];
 

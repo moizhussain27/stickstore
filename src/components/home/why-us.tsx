@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { BrandMark } from "@/components/layout/logo";
 import { orderSteps, reasons } from "@/config/home";
 import { MQ, gsap, useGSAP } from "@/lib/motion/gsap";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 
 const icons = { cash: Banknote, photo: Camera, offer: Gift, format: LayoutGrid };
 const looks = [
@@ -19,7 +19,7 @@ const looks = [
  * Why STICKSTORE: a sticky brand column (CSS sticky) beside the reasons, as big colour
  * stickers that get slapped onto the page one after another as they scroll into view.
  */
-export function WhyUs() {
+export function WhyUs({ codAdvance }: { codAdvance: number }) {
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -84,7 +84,10 @@ export function WhyUs() {
                 </span>
                 <div>
                   <h3 className="font-display text-[clamp(1.35rem,2.4vw,2rem)] font-black leading-[1.02]">{r.title}</h3>
-                  <p className="mt-2 max-w-md text-[0.95rem] leading-relaxed sm:text-base">{r.body}</p>
+                  <p className="mt-2 max-w-md text-[0.95rem] leading-relaxed sm:text-base">
+                    {r.body}
+                    {r.icon === "cash" && codAdvance > 0 && ` ${formatPrice(codAdvance)} of your total is paid in advance to confirm the order.`}
+                  </p>
                 </div>
               </li>
             );

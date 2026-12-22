@@ -27,10 +27,13 @@ export function OffersStack({
   offers,
   eligible,
   excluded,
+  stickerOffer,
 }: {
   offers: OfferTicket[];
   eligible: { name: string; href: string }[];
   excluded: string[];
+  /** The stickers' own offer, smallest one; null when there is none. */
+  stickerOffer: { buy: number; free: number } | null;
 }) {
   const root = useRef<HTMLElement>(null);
 
@@ -150,6 +153,7 @@ export function OffersStack({
               Offers apply only to eligible products, and free items match the type you buy. Your bag shows exactly which
               free items you’ve unlocked before you check out.
               {excluded.length > 0 && <> Not included: {excluded.join(", ")}.</>}
+              {stickerOffer && <> Stickers have their own offer: buy {stickerOffer.buy}, get {stickerOffer.free} free.</>}
             </p>
             {eligible.length > 0 && (
               <ul className="mt-5 flex flex-wrap gap-2" aria-label="Eligible products">

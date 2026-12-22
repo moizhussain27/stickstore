@@ -7,7 +7,7 @@ import { cn, formatPrice } from "@/lib/utils";
 
 export type DeliveryRules = Pick<
   CartEvaluation["delivery"],
-  "fee" | "bankFee" | "codFreeFrom" | "bankTransferFreeFrom" | "bankTransferEnabled"
+  "fee" | "bankFee" | "codFreeFrom" | "bankTransferFreeFrom" | "bankTransferEnabled" | "codAdvance"
 >;
 
 const feeRule = (fee: number, freeFrom: number | null) =>
@@ -41,6 +41,7 @@ export function DeliveryRulesList({ rules, className }: { rules: DeliveryRules; 
         <Truck className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
         <span>
           <strong className="text-ink">Cash on Delivery:</strong> {codRule(rules)}
+          {rules.codAdvance > 0 && ` ${formatPrice(rules.codAdvance)} of your total is paid in advance, the rest in cash to the rider.`}
         </span>
       </li>
     </ul>

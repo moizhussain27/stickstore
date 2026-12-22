@@ -23,6 +23,9 @@ export const siteConfig = {
 
 export const mainNav = [
   { label: "Shop All", href: "/shop" },
+  { label: "Keychains", href: "/category/keychains-pvc-cards" },
+  { label: "Stickers", href: "/category/sticker-packs" },
+  { label: "Coloring Books", href: "/category/coloring-books" },
   { label: "Shop By", href: "/#shop-by" },
   { label: "Customized", href: "/customized" },
   { label: "About", href: "/about" },

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
+import { offerLabelForCount } from "@/lib/promotions/engine";
 import { itemPayable } from "@/lib/cart/allocate";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
@@ -131,12 +132,12 @@ export function CartPageView() {
                   <p className="mt-1 text-sm text-ink">
                     {hint.nextAreFree ? (
                       <>
-                        Add <strong>{hint.addMore}</strong> more <strong>{hint.productName}</strong> — any design —{" "}
+                        Add <strong>{hint.addMore}</strong> more <strong>{offerLabelForCount(hint.productName, hint.addMore)}</strong> — any design —{" "}
                         and {hint.addMore === 1 ? "it's" : "they're"} <strong>free</strong>.
                       </>
                     ) : (
                       <>
-                        Add <strong>{hint.addMore}</strong> more <strong>{hint.productName}</strong> (any designs) to get{" "}
+                        Add <strong>{hint.addMore}</strong> more <strong>{offerLabelForCount(hint.productName, hint.addMore)}</strong> (any designs) to get{" "}
                         <strong>{hint.targetFreeQuantity} free</strong> (+{hint.extraFreeGained}).
                       </>
                     )}

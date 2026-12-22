@@ -9,6 +9,7 @@ import { choose } from "@/components/product/quick-add";
 import { Button } from "@/components/ui/button";
 import { cn, fromPrice } from "@/lib/utils";
 import type { CardProduct } from "@/lib/catalog/card";
+import { createSearch, squash } from "@/lib/catalog/search";
 import type { Category } from "@/types/catalog";
 
 const SORTS = {
@@ -19,9 +20,6 @@ const SORTS = {
   "price-desc": "Price High–Low",
 };
 type SortKey = keyof typeof SORTS;
-
-/** Lowercase letters and digits only. */
-const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 type Params = { q: string; category: string; sort: string; offers: string; focus: string; size: string };
 
@@ -72,30 +70,19 @@ export function ShopCatalog({
   // The offer filter only helps where some products have an offer and others don't.
   const offersVary = useMemo(() => new Set(products.map((p) => p.offerLabel !== null)).size > 1, [products]);
 
-  // Each product's searchable text, letters and digits only, so "spider man", "spider-man"
-  // and "spiderman" all find Spider-Man. Fields stay apart so a match can't run across two.
-  const searchText = useMemo(
-    () =>
-      new Map(
-        products.map((p) => [
-          p.id,
-          [p.name, p.categoryName, ...p.search.split("|"), ...p.variants.map((v) => v.name)].map(squash).join("|"),
-        ]),
-      ),
+  // Options carry the names people search for: each coloring book, sticker and character.
+  const search = useMemo(
+    () => createSearch(products.map((p) => ({ id: p.id, fields: [p.name, p.categoryName, ...p.search.split("|"), ...p.variants.map((v) => v.name)] }))),
     [products],
   );
 
   const filtered = useMemo(() => {
-    const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-    const whole = words.join("");
+    const found = squash(query) ? search(query) : null;
     const list = products.filter((p) => {
       if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) return false;
       if (theme !== "all" && !p.themes.includes(theme)) return false;
       if (offersOnly && p.offerLabel === null) return false;
-      if (!whole) return true;
-      // Options carry the names people search for: each coloring book, sticker and character.
-      const text = searchText.get(p.id) ?? "";
-      return text.includes(whole) || words.every((w) => text.includes(w));
+      return !found || found.has(p.id);
     });
 
     const sorted = [...list];
@@ -113,7 +100,7 @@ export function ShopCatalog({
       return Number(b.isFeatured) - Number(a.isFeatured);
     });
     return sorted;
-  }, [products, searchText, selectedCategory, theme, offersOnly, query, sort]);
+  }, [products, search, selectedCategory, theme, offersOnly, query, sort]);
 
   const hasActiveFilters = Boolean(query.trim() || (!lockedCategorySlug && selectedCategory !== "all") || theme !== "all" || offersOnly);
 

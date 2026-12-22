@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m } from "framer-motion";
 import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
+import { offerLabelForCount } from "@/lib/promotions/engine";
 import { itemPayable } from "@/lib/cart/allocate";
 import { AlertCircle, ArrowRight, Gift, Loader2, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from "lucide-react";
 import Image from "next/image";
@@ -130,12 +131,12 @@ export function CartDrawer() {
                         <p className="mt-1 text-xs leading-snug text-ink">
                           {topHint.nextAreFree ? (
                             <>
-                              Add <strong>{topHint.addMore}</strong> more {topHint.productName} (any design) —{" "}
+                              Add <strong>{topHint.addMore}</strong> more {offerLabelForCount(topHint.productName, topHint.addMore)} (any design) —{" "}
                               <strong>{topHint.addMore === 1 ? "it's" : "they're"} free</strong>!
                             </>
                           ) : (
                             <>
-                              Add <strong>{topHint.addMore}</strong> more {topHint.productName} (any designs) to get{" "}
+                              Add <strong>{topHint.addMore}</strong> more {offerLabelForCount(topHint.productName, topHint.addMore)} (any designs) to get{" "}
                               <strong>{topHint.targetFreeQuantity} free</strong>.
                             </>
                           )}

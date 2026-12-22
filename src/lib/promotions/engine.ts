@@ -274,6 +274,9 @@ export function offerGroupLabel(group: string | null, fallback = "items"): strin
   return GROUP_LABELS[base] ?? fallback;
 }
 
+/** An offer group's label for a number of items: 1 → "keychain", 2 → "keychains". */
+export const offerLabelForCount = (label: string, count: number) => (count === 1 ? label.replace(/s$/, "") : label);
+
 /**
  * Given a paid quantity `paidQty` and the active promotion tiers eligible for a
  * single product type, compute the exact optimal combination of tiers that
