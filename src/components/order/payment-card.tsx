@@ -1,4 +1,4 @@
-import { CopyButton } from "@/components/order/copy-button";
+import { CopyNumber } from "@/components/order/copy-number";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -56,18 +56,11 @@ export function PaymentCard({
               </div>
             </div>
 
-            <div
-              className={cn(
-                "mt-5 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3 sm:px-4",
-                isEasypaisa ? "bg-[#e3f5ea]" : "bg-paper",
-              )}
-            >
-              <div className="min-w-0">
-                <p className="text-xs text-ink-soft">{isEasypaisa ? "Easypaisa number" : "Account number"}</p>
-                <p className="select-all break-all font-mono text-base font-bold sm:text-xl">{displayNumber(bank.accountNumber)}</p>
-              </div>
-              <CopyButton value={bank.accountNumber.replace(/\s/g, "")} label="account number" />
-            </div>
+            <CopyNumber
+              value={bank.accountNumber.replace(/\s/g, "")}
+              display={displayNumber(bank.accountNumber)}
+              green={isEasypaisa}
+            />
           </>
         ) : (
           <p className="text-sm leading-relaxed">Message us on WhatsApp and we&apos;ll send you the account details.</p>
