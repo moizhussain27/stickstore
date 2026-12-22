@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Banknote, Check, Landmark, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { useCart } from "@/components/cart/cart-context";
 import { BooksNotice, MinimumOrderNotice, bankRule, codRule } from "@/components/cart/order-rules";
@@ -31,7 +31,8 @@ export function CheckoutView() {
   const { items, evaluation, isValidating, validationError, clearCart, revalidate } = useCart();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [placed, setPlaced] = useState(false);
+  /** The new order's page, while we're on our way to it. */
+  const [placedUrl, setPlacedUrl] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
   const [chosenMethod, setChosenMethod] = useState<PaymentMethod>("cod");
 
@@ -57,7 +58,11 @@ export function CheckoutView() {
     },
   });
 
-  if (placed) {
+  // Next keeps this page in memory after the customer leaves it. Forget the finished order then,
+  // or their next checkout would be stuck on "Order placed!".
+  useLayoutEffect(() => () => setPlacedUrl(null), []);
+
+  if (placedUrl) {
     return (
       <div role="status" className="mx-auto flex max-w-lg flex-col items-center rounded-3xl border-2 border-ink bg-card px-8 py-16 text-center shadow-sticker">
         <span className="studio-pop grid size-16 place-items-center rounded-full bg-leaf text-card">
@@ -65,6 +70,9 @@ export function CheckoutView() {
         </span>
         <h1 className="mt-6 text-3xl font-black">Order placed!</h1>
         <p className="mt-3 text-ink-soft">Opening your order…</p>
+        <a href={placedUrl} className="mt-5 text-sm font-semibold underline underline-offset-4 hover:text-peel">
+          Not opening? Tap here
+        </a>
       </div>
     );
   }
@@ -120,7 +128,7 @@ export function CheckoutView() {
         if (res.status === 409 || res.status === 422) revalidate();
         return;
       }
-      setPlaced(true);
+      setPlacedUrl(data.redirectUrl);
       clearCart();
       router.push(data.redirectUrl);
     } catch {
@@ -320,7 +328,7 @@ export function CheckoutView() {
               {method === "bank_transfer"
                 ? "You'll see our account details after placing the order. Send the payment screenshot on WhatsApp and we start printing."
                 : delivery && delivery.codAdvance > 0
-                  ? `${total !== null ? `Of your ${formatPrice(total)} total, you` : "You"} send ${formatPrice(delivery.codAdvance)} in advance when we confirm on WhatsApp${total !== null ? ` and pay the rider ${formatPrice(Math.max(0, total - delivery.codAdvance))} in cash` : ""}. It is not an extra charge.`
+                  ? `We'll message you on WhatsApp to confirm. ${formatPrice(delivery.codAdvance)} of your total is paid in advance, the rest in cash to the rider.`
                   : "Pay in cash when your parcel arrives."}
             </p>
           </section>

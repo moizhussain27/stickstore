@@ -7,7 +7,7 @@ import { cn, formatPrice } from "@/lib/utils";
 
 export type DeliveryRules = Pick<
   CartEvaluation["delivery"],
-  "fee" | "bankFee" | "codAdvance" | "codFreeFrom" | "bankTransferFreeFrom" | "bankTransferEnabled"
+  "fee" | "bankFee" | "codFreeFrom" | "bankTransferFreeFrom" | "bankTransferEnabled"
 >;
 
 const feeRule = (fee: number, freeFrom: number | null) =>
@@ -15,12 +15,7 @@ const feeRule = (fee: number, freeFrom: number | null) =>
     ? "Free delivery."
     : `${formatPrice(fee)} delivery.${freeFrom !== null ? ` Free on orders of ${formatPrice(freeFrom)} or more.` : ""}`;
 
-/** The COD advance in words, or "" when the store doesn't take one. */
-export const advanceRule = (codAdvance: number) =>
-  codAdvance > 0 ? `${formatPrice(codAdvance)} of your total is paid in advance, the rest to the rider. No extra charge.` : "";
-
-export const codRule = ({ fee, codFreeFrom, codAdvance }: DeliveryRules) =>
-  [feeRule(fee, codFreeFrom), advanceRule(codAdvance)].filter(Boolean).join(" ");
+export const codRule = ({ fee, codFreeFrom }: DeliveryRules) => feeRule(fee, codFreeFrom);
 
 export const bankRule = ({ bankFee, bankTransferFreeFrom }: DeliveryRules) => feeRule(bankFee, bankTransferFreeFrom);
 
