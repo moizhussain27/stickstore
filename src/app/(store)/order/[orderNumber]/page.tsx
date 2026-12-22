@@ -2,7 +2,6 @@ import {
   Banknote,
   CheckCircle2,
   Gift,
-  Landmark,
   Lock,
   MapPin,
   MessageCircle,
@@ -12,6 +11,7 @@ import {
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrandMark } from "@/components/layout/logo";
+import { PaymentCard } from "@/components/order/payment-card";
 import { ButtonLink } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { getStoreSettings } from "@/lib/catalog/queries";
@@ -129,7 +129,7 @@ async function OrderReceipt({
   const confirmHref = waLink(
     siteConfig.contact.whatsapp,
     isBank
-      ? `Hi STICKSTORE! Here is my bank transfer screenshot for order ${order.order_number} (${formatPrice(Number(order.total))}).`
+      ? `Hi STICKSTORE! Here is my payment screenshot for order ${order.order_number} (${formatPrice(Number(order.total))}).`
       : `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it.`,
   );
 
@@ -147,39 +147,17 @@ async function OrderReceipt({
               Thank you, {order.customer_name.split(" ")[0]}!
             </h1>
             <p className="mt-2 text-sm text-ink-soft">
-              Order <span className="font-mono font-bold text-ink">{order.order_number}</span> {isBank ? "is waiting for your bank transfer." : "has been placed with Cash on Delivery."}
+              Order <span className="font-mono font-bold text-ink">{order.order_number}</span> {isBank ? "is waiting for your payment." : "has been placed with Cash on Delivery."}
             </p>
           </div>
           <BrandMark variant="stacked" tone="light" alt="STICKSTORE" className="h-20 w-auto shrink-0" />
         </div>
 
         {isBank && (
-          <div className="mt-6 rounded-2xl border-2 border-ink bg-paper p-4 sm:p-5">
-            <p className="flex items-center gap-2 font-display text-sm font-black">
-              <Landmark className="size-4 text-peel" aria-hidden />
-              Transfer {formatPrice(Number(order.total))} to this account
-            </p>
-            {bank ? (
-              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-y-2">
-                <dt className="text-ink-soft">Bank</dt>
-                <dd className="mb-2 font-semibold sm:mb-0">{bank.bankName}</dd>
-                <dt className="text-ink-soft">Account title</dt>
-                <dd className="mb-2 font-semibold sm:mb-0">{bank.accountTitle}</dd>
-                <dt className="text-ink-soft">Account number</dt>
-                <dd className="mb-2 select-all break-all font-mono font-bold sm:mb-0">{bank.accountNumber}</dd>
-                <dt className="text-ink-soft">Reference</dt>
-                <dd className="select-all font-mono font-bold">{order.order_number}</dd>
-              </dl>
-            ) : (
-              <p className="mt-2 text-sm text-ink-soft">Message us on WhatsApp and we&apos;ll send you the account details.</p>
-            )}
-            <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              Then send us the payment screenshot on WhatsApp. We start printing once we&apos;ve received the transfer.
-            </p>
-          </div>
+          <PaymentCard bank={bank} total={Number(order.total)} orderNumber={order.order_number} whatsappHref={confirmHref} />
         )}
 
-        {(isBank || !hasCustom) && confirmHref && (
+        {!isBank && !hasCustom && confirmHref && (
           <a
             href={confirmHref}
             target="_blank"
@@ -187,7 +165,7 @@ async function OrderReceipt({
             className="mt-6 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-[#25D366] px-5 py-2.5 font-display text-sm font-bold text-ink shadow-sticker-sm transition-transform hover:-translate-y-0.5"
           >
             <WhatsAppIcon className="size-5" />
-            {isBank ? "Send payment screenshot" : "Confirm on WhatsApp"}
+            Confirm on WhatsApp
           </a>
         )}
 

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/contact-form";
 import { BrandMark } from "@/components/layout/logo";
 import { siteConfig } from "@/config/site";
+import { waLink } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -25,7 +26,7 @@ export default function ContactPage() {
           <div className="mt-8 space-y-3">
             {contact.whatsapp && (
               <a
-                href={`https://wa.me/${contact.whatsapp.replace(/[^\d]/g, "")}`}
+                href={waLink(contact.whatsapp) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3.5 rounded-2xl border-2 border-ink bg-card p-4 transition-transform hover:-translate-y-0.5 hover:shadow-sticker-sm"

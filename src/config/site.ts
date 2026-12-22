@@ -10,7 +10,7 @@ export const siteConfig = {
   contact: {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
     phone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",
-    whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "",
+    whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "0318 0697935",
   },
   social: [
     { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "" },
