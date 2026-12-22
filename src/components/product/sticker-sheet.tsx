@@ -6,6 +6,7 @@ import { useCart } from "@/components/cart/cart-context";
 import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-rules";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
+import { productExtras } from "@/config/product-extras";
 import { STICKER_GROUP, sheetStickers, stickersCost, type StickerLine } from "@/lib/catalog/stickers";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
@@ -23,6 +24,7 @@ export function StickerSheet({
   minOrderTotal: number;
 }) {
   const { items, addItem, updateQty, openDrawer } = useCart();
+  const size = productExtras[product.categorySlug]?.size;
   const stickers = useMemo(() => sheetStickers(product), [product]);
   // The whole sheet and the photos of it in use; each sticker's own picture is in the list below.
   const photos = useMemo(() => {
@@ -93,6 +95,11 @@ export function StickerSheet({
         <p className="mt-4 max-w-prose text-base leading-relaxed text-ink-soft">
           {product.description ?? "Laminated stickers, sold one by one. Pick only the ones you like."}
         </p>
+        {size && (
+          <p className="mt-3 text-sm text-ink-soft">
+            <strong className="text-ink">Size:</strong> {size}
+          </p>
+        )}
 
         {stickers.length > 0 ? (
           <>

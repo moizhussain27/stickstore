@@ -27,6 +27,10 @@ export const productExtras: Record<string, ProductExtras> = {
     sizeChart: 3,
     size: "8.6 × 5.4 cm, like a bank card",
   },
+  "sticker-packs": {
+    // Longest side, measured on the A4 print sheets.
+    size: "most stickers are about 7 to 14 cm long",
+  },
   "coloring-books": {
     video: { name: "coloring-book-quality", label: "Flipping through the pages of our coloring books, then the covers" },
   },
