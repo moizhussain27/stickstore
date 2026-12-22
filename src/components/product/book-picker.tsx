@@ -19,7 +19,7 @@ const VIDEO_AFTER = 10;
 export function BookPicker({ product, minOrderTotal, deliveryRules }: { product: Product; minOrderTotal: number; deliveryRules: DeliveryRules }) {
   const { items, addItem, openDrawer } = useCart();
   const books = useMemo(() => coloringBooks(product), [product]);
-  const video = productExtras[product.categorySlug]?.video;
+  const { video, size } = productExtras[product.categorySlug] ?? {};
   const [picked, setPicked] = useState<Record<string, number>>({});
 
   const chosen = books.filter((o) => picked[o.variantId]);
@@ -79,6 +79,11 @@ export function BookPicker({ product, minOrderTotal, deliveryRules }: { product:
           <p className="mt-4 max-w-prose text-base leading-relaxed text-ink-soft">
             {product.description ?? `Choose one or more. Mix the characters however you like.`}
           </p>
+          {size && (
+            <p className="mt-3 text-sm text-ink-soft">
+              <strong className="text-ink">Size:</strong> {size}
+            </p>
+          )}
         </div>
         <div className="rounded-2xl bg-sun text-ink lg:col-span-5">
           <dl className="flex divide-x-2 divide-ink py-4">

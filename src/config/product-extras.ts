@@ -33,5 +33,6 @@ export const productExtras: Record<string, ProductExtras> = {
   },
   "coloring-books": {
     video: { name: "coloring-book-quality", label: "Flipping through the pages of our coloring books, then the covers" },
+    size: "A5, 14.8 × 21 cm",
   },
 };
