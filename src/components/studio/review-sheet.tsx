@@ -4,7 +4,9 @@ import { AnimatePresence, m } from "framer-motion";
 import { MessageCircle, ShoppingBag, X, Zap } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { SideId } from "@/lib/studio/design";
+import { useHydrated } from "@/lib/use-hydrated";
 import { formatPrice } from "@/lib/utils";
 
 type Props = {
@@ -26,6 +28,7 @@ type Props = {
 export function ReviewSheet(p: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const { open, onClose } = p;
+  const hydrated = useHydrated();
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +46,10 @@ export function ReviewSheet(p: Props) {
 
   const total = p.unitPrice !== null ? p.unitPrice * p.quantity : null;
 
-  return (
+  if (!hydrated) return null;
+
+  // Placed outside the studio, whose own layer would keep it under the page header.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="studio-review-title">
@@ -149,6 +155,7 @@ export function ReviewSheet(p: Props) {
           </m.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
