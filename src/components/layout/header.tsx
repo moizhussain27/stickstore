@@ -162,7 +162,8 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22 }}
             >
-              <div className="container-x flex flex-col justify-between py-8">
+              {/* The offer bar can push this menu down, past the screen's edge: the space below keeps the last links in reach. */}
+              <div className="container-x flex flex-col justify-between pb-20 pt-8">
                 <div className="mb-6 pb-5 border-b border-card/15">
                   <BrandMark variant="wordmark" tone="dark" alt="STICKSTORE" className="h-5 w-auto opacity-90" />
                 </div>
