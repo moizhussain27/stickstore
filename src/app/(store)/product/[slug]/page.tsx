@@ -82,6 +82,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           minOrderTotal={settings.minOrderTotal}
           deliveryRules={{
             fee: settings.shippingFee,
+            bankFee: settings.bankTransferFee,
+            codAdvance: settings.codAdvance,
             codFreeFrom: settings.freeShippingThreshold,
             bankTransferFreeFrom: settings.bankTransferFreeThreshold ?? settings.freeShippingThreshold,
             bankTransferEnabled: settings.bank !== null,

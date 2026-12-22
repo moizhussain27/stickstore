@@ -5,7 +5,9 @@
  */
 export const DEFAULT_ORDER_RULES = {
   minOrderTotal: 900,
-  shippingFee: 250,
+  shippingFee: 300,
+  bankTransferFee: 250,
+  codAdvance: 200,
   freeShippingThreshold: 5000,
   bankTransferFreeThreshold: 2000,
 } as const;

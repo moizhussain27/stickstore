@@ -7,6 +7,8 @@ import { Field, Input } from "./ui";
 type Values = {
   minOrderTotal: number;
   shippingFee: number;
+  bankTransferFee: number;
+  codAdvance: number;
   freeShippingThreshold: number | null;
   bankTransferFreeThreshold: number | null;
   bankName: string;
@@ -21,8 +23,14 @@ export function SettingsForm({ settings }: { settings: Values }) {
         <Field label="Minimum order (PKR)" htmlFor="min_order_total" hint="What the customer pays for items, before delivery. Use 0 for no minimum.">
           <Input id="min_order_total" name="min_order_total" inputMode="decimal" defaultValue={settings.minOrderTotal} required />
         </Field>
-        <Field label="Delivery fee (PKR)" htmlFor="shipping_fee" hint="Charged per order. Use 0 for free delivery.">
+        <Field label="Cash on Delivery: delivery fee (PKR)" htmlFor="shipping_fee" hint="Charged per order. Use 0 for free delivery.">
           <Input id="shipping_fee" name="shipping_fee" inputMode="decimal" defaultValue={settings.shippingFee} required />
+        </Field>
+        <Field label="Bank transfer: delivery fee (PKR)" htmlFor="bank_transfer_fee" hint="Leave blank to use the Cash on Delivery fee.">
+          <Input id="bank_transfer_fee" name="bank_transfer_fee" inputMode="decimal" defaultValue={settings.bankTransferFee} />
+        </Field>
+        <Field label="Cash on Delivery: advance (PKR)" htmlFor="cod_advance" hint="Part of the total, sent before you print. The rider collects the rest. Use 0 for none.">
+          <Input id="cod_advance" name="cod_advance" inputMode="decimal" defaultValue={settings.codAdvance} />
         </Field>
         <Field label="Cash on Delivery: free from (PKR)" htmlFor="free_shipping_threshold" hint="Leave blank to always charge the fee.">
           <Input id="free_shipping_threshold" name="free_shipping_threshold" inputMode="decimal" defaultValue={settings.freeShippingThreshold ?? ""} />

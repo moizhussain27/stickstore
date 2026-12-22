@@ -251,6 +251,15 @@ describe("order rules", () => {
     assert.equal(at(5000, "cod").totals.shippingTotal, 0);
   });
 
+  it("can charge COD and bank transfer different delivery, and never adds the security fee", () => {
+    const product = makeProduct("prd_x", "X", null, 1000, undefined);
+    const split = { ...rules, shippingFee: 300, bankTransferFee: 250, codAdvance: 200 };
+    const run = (method) => evaluateCart([{ variantId: product.variants[0].id, quantity: 1 }], [product], promotions, split, method);
+    assert.equal(run("cod").totals.finalTotal, 1300);
+    assert.equal(run("bank_transfer").totals.finalTotal, 1250);
+    assert.equal(run("cod").delivery.codAdvance, 200);
+  });
+
   it("ships bank transfer orders free from Rs 2,000", () => {
     assert.equal(at(1999, "bank_transfer").totals.shippingTotal, 250);
     assert.equal(at(2000, "bank_transfer").totals.shippingTotal, 0);

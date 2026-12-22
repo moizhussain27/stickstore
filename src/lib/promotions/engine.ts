@@ -38,7 +38,12 @@ export type CartLineInput = {
 export type PaymentMethod = "cod" | "bank_transfer";
 
 export type StoreShippingSettings = {
+  /** Delivery charge for Cash on Delivery. */
   shippingFee: number;
+  /** Delivery charge for bank transfer (falls back to the COD charge). */
+  bankTransferFee?: number | null;
+  /** Security fee sent before a COD order is printed, taken off what the rider collects. */
+  codAdvance?: number;
   /** Cash on Delivery orders at or above this ship free. */
   freeShippingThreshold: number | null;
   /** Smallest order accepted: what the customer pays for items, before delivery. */
@@ -157,6 +162,8 @@ export type CartEvaluation = {
     cod: number;
     bankTransfer: number;
     fee: number;
+    bankFee: number;
+    codAdvance: number;
     codFreeFrom: number | null;
     bankTransferFreeFrom: number | null;
     bankTransferEnabled: boolean;
@@ -566,12 +573,15 @@ export function evaluateCart(
   const fee = roundMoney(Math.max(0, shippingSettings.shippingFee));
   const codFreeFrom = shippingSettings.freeShippingThreshold;
   const bankTransferFreeFrom = shippingSettings.bankTransferFreeThreshold ?? codFreeFrom;
-  const deliveryFor = (freeFrom: number | null) =>
-    !priced || (freeFrom !== null && payableSubtotal >= freeFrom) ? 0 : fee;
+  const bankFee = roundMoney(Math.max(0, shippingSettings.bankTransferFee ?? shippingSettings.shippingFee));
+  const deliveryFor = (charge: number, freeFrom: number | null) =>
+    !priced || (freeFrom !== null && payableSubtotal >= freeFrom) ? 0 : charge;
   const delivery = {
-    cod: deliveryFor(codFreeFrom),
-    bankTransfer: deliveryFor(bankTransferFreeFrom),
+    cod: deliveryFor(fee, codFreeFrom),
+    bankTransfer: deliveryFor(bankFee, bankTransferFreeFrom),
     fee,
+    bankFee,
+    codAdvance: roundMoney(Math.max(0, shippingSettings.codAdvance ?? 0)),
     codFreeFrom,
     bankTransferFreeFrom,
     bankTransferEnabled: shippingSettings.bankTransferEnabled ?? false,

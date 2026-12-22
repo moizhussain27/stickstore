@@ -122,7 +122,10 @@ async function OrderReceipt({
   const totalPaidQty = order.order_items.reduce((s, i) => s + (i.quantity - i.free_quantity), 0);
   const totalFreeQty = order.order_items.reduce((s, i) => s + i.free_quantity, 0);
   const isBank = order.payment_method === "bank_transfer";
-  const bank = isBank ? (await getStoreSettings()).bank : null;
+  const settings = await getStoreSettings();
+  const bank = isBank ? settings.bank : null;
+  // Asked for only while the order is new; after that it has been sent.
+  const advance = !isBank && order.status === "pending" ? Math.min(settings.codAdvance, Number(order.total)) : 0;
   const hasCustom = order.order_items.some((i) => Boolean(i.customization));
   const waHref = waLink(siteConfig.contact.whatsapp, `Hi STICKSTORE! Sending custom artwork for order ${order.order_number}.`);
   // One-tap confirmation to the store on WhatsApp.
@@ -130,7 +133,7 @@ async function OrderReceipt({
     siteConfig.contact.whatsapp,
     isBank
       ? `Hi STICKSTORE! Here is my payment screenshot for order ${order.order_number} (${formatPrice(Number(order.total))}).`
-      : `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it.`,
+      : `Hi STICKSTORE! I just placed order ${order.order_number} (${formatPrice(order.total)}, Cash on Delivery). Please confirm it${advance > 0 ? ` and tell me where to send the ${formatPrice(advance)} advance` : ""}.`,
   );
 
   return (
@@ -141,7 +144,7 @@ async function OrderReceipt({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-leaf/15 px-3.5 py-1 text-xs font-bold text-leaf">
               <CheckCircle2 className="size-4" />
-              {isBank ? "Order received" : "Order Confirmed"}
+              {isBank || advance > 0 ? "Order received" : "Order Confirmed"}
             </div>
             <h1 className="mt-3 text-[clamp(1.9rem,4.5vw,3rem)] font-black">
               Thank you, {order.customer_name.split(" ")[0]}!
@@ -157,7 +160,17 @@ async function OrderReceipt({
           <PaymentCard bank={bank} total={Number(order.total)} orderNumber={order.order_number} whatsappHref={confirmHref} />
         )}
 
-        {!isBank && !hasCustom && confirmHref && (
+        {advance > 0 && (
+          <div className="mt-6 rounded-2xl border-2 border-ink bg-sun p-4 text-sm leading-relaxed text-ink">
+            <p className="font-display font-black">Next: send {formatPrice(advance)} in advance</p>
+            <p className="mt-1">
+              It is part of your {formatPrice(Number(order.total))} total, not an extra charge. Message us on WhatsApp and we&apos;ll share the account details; we start printing once we have it. You then pay the rider{" "}
+              <strong>{formatPrice(Number(order.total) - advance)}</strong> in cash.
+            </p>
+          </div>
+        )}
+
+        {!isBank && (!hasCustom || advance > 0) && confirmHref && (
           <a
             href={confirmHref}
             target="_blank"
@@ -261,7 +274,7 @@ async function OrderReceipt({
             </dd>
           </div>
           <div className="flex items-baseline justify-between border-t-2 border-ink pt-3.5">
-            <dt className="font-display text-base font-black uppercase">{isBank ? "Pay by bank transfer" : "Payable on Delivery (COD)"}</dt>
+            <dt className="font-display text-base font-black uppercase">{isBank ? "Pay by bank transfer" : advance > 0 ? "Total (COD)" : "Payable on Delivery (COD)"}</dt>
             <dd className="font-mono text-2xl font-bold text-ink">{formatPrice(Number(order.total))}</dd>
           </div>
         </dl>
@@ -279,6 +292,9 @@ async function OrderReceipt({
           <p className="text-sm text-ink-soft">
             {order.city}
             {order.postal_code ? `, ${order.postal_code}` : ""}
+          </p>
+          <p className="mt-2 text-sm text-ink-soft">
+            Usually arrives in <strong className="text-ink">{siteConfig.deliveryTime}</strong>.
           </p>
           <p className="mt-2 font-mono text-xs text-ink-soft">Phone: {order.phone}</p>
           {order.whatsapp && <p className="font-mono text-xs text-ink-soft">WhatsApp: {order.whatsapp}</p>}
@@ -304,7 +320,7 @@ async function OrderReceipt({
                 </>
               ) : (
                 <>
-                  Keep <strong className="text-ink">{formatPrice(Number(order.total))}</strong> ready in cash when the rider delivers your parcel.
+                  Keep <strong className="text-ink">{formatPrice(Number(order.total) - advance)}</strong> ready in cash when the rider delivers your parcel.{advance > 0 && ` The other ${formatPrice(advance)} is your advance.`}
                 </>
               )}
             </p>

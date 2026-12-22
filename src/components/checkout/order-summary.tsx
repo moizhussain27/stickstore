@@ -155,7 +155,7 @@ export function OrderSummary({
           )}
           <div className="flex items-end justify-between gap-4 pt-2">
             <dt className="font-display text-base font-extrabold">
-              {isBank ? "Total to transfer" : "Total to pay in cash"}
+              {isBank ? "Total to transfer" : evaluation?.delivery.codAdvance ? "Total" : "Total to pay in cash"}
             </dt>
             <dd className="flex items-center gap-2 font-display text-3xl font-black leading-none tracking-tighter">
               {isValidating && <Loader2 className="size-4 animate-spin" aria-label="Updating" />}

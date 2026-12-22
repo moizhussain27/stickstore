@@ -3,7 +3,12 @@ import { DEFAULT_ORDER_RULES } from "@/config/store-rules";
 export type BankDetails = { bankName: string; accountTitle: string; accountNumber: string };
 
 export type StoreSettings = {
+  /** Delivery charge for Cash on Delivery. */
   shippingFee: number;
+  /** Delivery charge for bank transfer. */
+  bankTransferFee: number;
+  /** Security fee a COD customer sends before we print; it comes off what they pay the rider. 0 turns it off. */
+  codAdvance: number;
   freeShippingThreshold: number | null;
   minOrderTotal: number;
   bankTransferFreeThreshold: number | null;
@@ -30,6 +35,9 @@ export function mapStoreSettings(row: Row | null | undefined): StoreSettings {
   };
   return {
     shippingFee: num(row.shipping_fee) ?? 0,
+    // Databases without the COD-charges migration keep one fee for both and no security fee.
+    bankTransferFee: num(row.bank_transfer_fee) ?? num(row.shipping_fee) ?? 0,
+    codAdvance: num(row.cod_advance) ?? 0,
     freeShippingThreshold: num(row.free_shipping_threshold),
     minOrderTotal: num(row.min_order_total) ?? 0,
     bankTransferFreeThreshold: num(row.bank_transfer_free_threshold),

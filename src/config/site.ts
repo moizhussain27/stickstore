@@ -12,10 +12,12 @@ export const siteConfig = {
     phone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "0318 0697935",
   },
+  /** How long an order takes to arrive, shown on products, the bag, the order page and the delivery page. */
+  deliveryTime: "3 to 8 days",
   social: [
-    { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "" },
-    { label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL ?? "" },
-    { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL ?? "" },
+    { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/stickstore.pk/" },
+    { label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL || "https://www.tiktok.com/@stickstore.pk" },
+    { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL || "https://www.facebook.com/stickstore.pk" },
   ].filter((s) => s.href),
 } as const;
 

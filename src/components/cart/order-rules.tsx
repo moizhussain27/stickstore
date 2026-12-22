@@ -1,33 +1,45 @@
-import { Check, Landmark, Truck } from "lucide-react";
+import { CalendarClock, Check, Landmark, Truck } from "lucide-react";
 import Link from "next/link";
+import { siteConfig } from "@/config/site";
 import { FREE_BOX_NOTE, FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
 import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 
 export type DeliveryRules = Pick<
   CartEvaluation["delivery"],
-  "fee" | "codFreeFrom" | "bankTransferFreeFrom" | "bankTransferEnabled"
+  "fee" | "bankFee" | "codAdvance" | "codFreeFrom" | "bankTransferFreeFrom" | "bankTransferEnabled"
 >;
 
-export function codRule({ fee, codFreeFrom }: DeliveryRules) {
-  if (fee === 0) return "Free delivery.";
-  return `${formatPrice(fee)} delivery.${codFreeFrom !== null ? ` Free on orders of ${formatPrice(codFreeFrom)} or more.` : ""}`;
-}
+const feeRule = (fee: number, freeFrom: number | null) =>
+  fee === 0
+    ? "Free delivery."
+    : `${formatPrice(fee)} delivery.${freeFrom !== null ? ` Free on orders of ${formatPrice(freeFrom)} or more.` : ""}`;
 
-export function bankRule({ fee, bankTransferFreeFrom }: DeliveryRules) {
-  if (fee === 0) return "Free delivery.";
-  if (bankTransferFreeFrom === null) return `${formatPrice(fee)} delivery.`;
-  return `Pay by bank transfer and get FREE delivery on orders of ${formatPrice(bankTransferFreeFrom)} or more.`;
-}
+/** The COD advance in words, or "" when the store doesn't take one. */
+export const advanceRule = (codAdvance: number) =>
+  codAdvance > 0 ? `${formatPrice(codAdvance)} of your total is paid in advance, the rest to the rider. No extra charge.` : "";
+
+export const codRule = ({ fee, codFreeFrom, codAdvance }: DeliveryRules) =>
+  [feeRule(fee, codFreeFrom), advanceRule(codAdvance)].filter(Boolean).join(" ");
+
+export const bankRule = ({ bankFee, bankTransferFreeFrom }: DeliveryRules) => feeRule(bankFee, bankTransferFreeFrom);
 
 /** The store's delivery rules in words (amounts come from Admin → Settings). */
 export function DeliveryRulesList({ rules, className }: { rules: DeliveryRules; className?: string }) {
   return (
     <ul className={cn("space-y-2 text-xs leading-relaxed text-ink-soft", className)}>
+      <li className="flex items-start gap-2.5">
+        <CalendarClock className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+        <span>
+          Delivered across Pakistan in <strong className="text-ink">{siteConfig.deliveryTime}</strong>.
+        </span>
+      </li>
       {rules.bankTransferEnabled && (
         <li className="flex items-start gap-2.5">
           <Landmark className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
-          <span>{bankRule(rules)}</span>
+          <span>
+            <strong className="text-ink">Bank transfer:</strong> {bankRule(rules)}
+          </span>
         </li>
       )}
       <li className="flex items-start gap-2.5">
@@ -61,8 +73,8 @@ export function MinimumOrderNotice({ evaluation, className }: { evaluation: Cart
 /** Once the minimum order is reached: how far the bag is from free delivery, per way to pay. */
 export function FreeDeliveryProgress({ evaluation, className }: { evaluation: CartEvaluation | null; className?: string }) {
   if (!evaluation || evaluation.hasUnpricedItems || evaluation.items.length === 0 || evaluation.minOrder.missing > 0) return null;
-  const { fee, codFreeFrom, bankTransferFreeFrom, bankTransferEnabled } = evaluation.delivery;
-  if (fee === 0) return null;
+  const { fee, bankFee, codFreeFrom, bankTransferFreeFrom, bankTransferEnabled } = evaluation.delivery;
+  if (fee === 0 && bankFee === 0) return null;
   const subtotal = evaluation.totals.payableSubtotal;
   const goals = [
     { from: bankTransferEnabled && bankTransferFreeFrom !== codFreeFrom ? bankTransferFreeFrom : null, label: "Bank transfer", pay: "bank transfer" },

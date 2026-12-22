@@ -319,7 +319,9 @@ export function CheckoutView() {
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">
               {method === "bank_transfer"
                 ? "You'll see our account details after placing the order. Send the payment screenshot on WhatsApp and we start printing."
-                : "Pay in cash when your parcel arrives."}
+                : delivery && delivery.codAdvance > 0
+                  ? `${total !== null ? `Of your ${formatPrice(total)} total, you` : "You"} send ${formatPrice(delivery.codAdvance)} in advance when we confirm on WhatsApp${total !== null ? ` and pay the rider ${formatPrice(Math.max(0, total - delivery.codAdvance))} in cash` : ""}. It is not an extra charge.`
+                  : "Pay in cash when your parcel arrives."}
             </p>
           </section>
         </form>

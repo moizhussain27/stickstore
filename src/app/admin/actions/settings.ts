@@ -23,6 +23,8 @@ export async function saveSettings(_prev: ActionState, fd: FormData): Promise<Ac
       .from("store_settings")
       .update({
         shipping_fee: shippingFee,
+        bank_transfer_fee: money(fd, "bank_transfer_fee", "Bank transfer delivery fee"),
+        cod_advance: money(fd, "cod_advance", "COD advance") ?? 0,
         free_shipping_threshold: threshold,
         min_order_total: money(fd, "min_order_total", "Minimum order") ?? 0,
         bank_transfer_free_threshold: money(fd, "bank_transfer_free_threshold", "Free delivery for bank transfer"),
@@ -30,7 +32,7 @@ export async function saveSettings(_prev: ActionState, fd: FormData): Promise<Ac
       })
       .eq("id", 1);
     if (res.error?.code === "PGRST204") {
-      throw new Error("Run supabase/migrations/20261221000000_order_rules_bank_transfer.sql in the Supabase SQL Editor first, then save again.");
+      throw new Error("Run supabase/migrations/20261221000000_order_rules_bank_transfer.sql and 20261231000000_cod_charges.sql in the Supabase SQL Editor first, then save again.");
     }
     check(res);
     // Shipping settings are read through the catalogue cache by the cart and checkout.
