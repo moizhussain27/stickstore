@@ -114,13 +114,11 @@ export const WANTED_COLOURS: Record<string, { stops: [string, string, string]; i
   "w-sand": { stops: ["#e6d7bf", "#e2d2b7", "#d6c4a6"], ink: "#3b2a22", accent: "#3b2a22" },
 };
 
-export type WantedLayout = "classic" | "swords" | "grand" | "bounty" | "modern";
+export type WantedLayout = "classic" | "swords" | "grand";
 export const WANTED_LAYOUTS: { id: WantedLayout; label: string; /** Paper colour picked when switching to this layout. */ bg: string }[] = [
   { id: "classic", label: "Classic", bg: "w-parchment" },
   { id: "swords", label: "Crossed Swords", bg: "w-stone" },
   { id: "grand", label: "Dead or Alive", bg: "w-sand" },
-  { id: "bounty", label: "Bounty", bg: "w-parchment" },
-  { id: "modern", label: "Modern", bg: "w-midnight" },
 ];
 
 /** Layouts that print an "issued by" line. */

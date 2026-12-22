@@ -7,6 +7,7 @@ import { ProductDetail } from "@/components/product/product-detail";
 import { StickerSheet } from "@/components/product/sticker-sheet";
 import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
+import { JsonLd, breadcrumbLd, productLd } from "@/lib/seo";
 import { RecentOrderToast } from "@/components/product/recent-order-toast";
 import { getActivePromotions, getCollections, getProductBySlug, getProducts, getStoreSettings, isListed } from "@/lib/catalog/queries";
 
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!product) return { title: "Product Not Found" };
   return {
     title: product.name,
+    alternates: { canonical: `/product/${slug}` },
     description: product.description ?? product.tagline ?? `Order ${product.name} from STICKSTORE.`,
     openGraph: product.images[0]
       ? { images: [{ url: product.images[0].url, alt: product.images[0].alt ?? product.name }] }
@@ -53,6 +55,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
+      <JsonLd data={productLd(product)} />
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: product.categoryName, path: `/category/${product.categorySlug}` },
+          { name: product.name, path: `/product/${product.slug}` },
+        ])}
+      />
       <section className="container-x pb-16 pt-8 md:pb-20 md:pt-12">
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-soft">
           <Link href="/" className="hover:text-peel">Home</Link>
@@ -68,7 +78,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         <Detail
           product={product}
-          promotions={promotions}
+          promotions={promotions.filter((p) => p.productIds.includes(product.id)).map((p) => ({ ...p, productIds: [product.id] }))}
           minOrderTotal={settings.minOrderTotal}
           deliveryRules={{
             fee: settings.shippingFee,

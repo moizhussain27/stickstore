@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-grid";
+import { toCards } from "@/lib/catalog/card";
 import { getActivePromotions, getCollectionBySlug, getCollections } from "@/lib/catalog/queries";
 import { cn } from "@/lib/utils";
 
@@ -11,12 +12,20 @@ export async function generateStaticParams() {
   return collections.length ? collections.map((c) => ({ slug: c.slug })) : [{ slug: "anime" }];
 }
 
+const KINDS: Record<string, string> = { posters: "Posters", "keychains-pvc-cards": "Keychains", "sticker-packs": "Stickers", "coloring-books": "Coloring Books" };
+/** "Posters, Keychains & Stickers": only what this theme really has. */
+function kindsOf(products: { categorySlug: string }[]) {
+  const kinds = Object.entries(KINDS).filter(([slug]) => products.some((p) => p.categorySlug === slug)).map(([, name]) => name);
+  return kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} & ${kinds.at(-1)}` : (kinds[0] ?? "Collection");
+}
+
 export async function generateMetadata({ params }: PageProps<"/collections/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const data = await getCollectionBySlug(slug);
   if (!data) return { title: "Collection Not Found" };
   return {
-    title: data.parent ? `${data.collection.name} · ${data.parent.name}` : data.collection.name,
+    title: `${data.collection.name} ${kindsOf(data.products)}`,
+    alternates: { canonical: `/collections/${slug}` },
     description: data.collection.description ?? `Shop ${data.collection.name} posters, keychains and stickers at STICKSTORE.`,
   };
 }
@@ -86,7 +95,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
           </p>
         </div>
       ) : (
-        <ProductGrid products={products} promotions={promotions} />
+        <ProductGrid products={toCards(products, promotions)} />
       )}
     </section>
   );

@@ -7,6 +7,7 @@ import { waLink } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
   title: "Contact",
+  alternates: { canonical: "/contact" },
   description: "Contact STICKSTORE for custom poster requests, order updates, or bulk prints.",
 };
 

@@ -6,7 +6,7 @@
 // transformations (Hobby: 5,000), and stays ready for 31 days. A renamed picture is new.
 //   npm run warm-images                      → the live site
 //   npm run warm-images -- https://other.app → another address
-const base = (process.argv[2] ?? "https://stickstore.vercel.app").replace(/\/$/, "");
+const base = (process.argv[2] ?? "https://stickstore.pk").replace(/\/$/, "");
 const CARD_WIDTHS = [384, 750];
 const HOME_WIDTHS = [256, 384, 750, 1080, 1600];
 

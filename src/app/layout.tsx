@@ -26,7 +26,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} — Custom Posters, Keychains & Sticker Packs`,
+    default: `${siteConfig.name} — Posters, Keychains & Stickers in Pakistan`,
     template: `%s · ${siteConfig.name}`,
   },
   description: siteConfig.description,
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: siteConfig.name,
-    title: `${siteConfig.name} — Custom Posters, Keychains & Sticker Packs`,
+    title: `${siteConfig.name} — Posters, Keychains & Stickers in Pakistan`,
     description: siteConfig.description,
     images: [{ url: "/images/real/og-wall.jpg", width: 1200, height: 750, alt: "A big wall covered in STICKSTORE posters" }],
   },

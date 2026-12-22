@@ -3,63 +3,74 @@
 import { Search, SlidersHorizontal, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProductGrid } from "@/components/product/product-grid";
 import { choose } from "@/components/product/quick-add";
 import { Button } from "@/components/ui/button";
 import { cn, fromPrice } from "@/lib/utils";
-import type { Category, Product, Promotion } from "@/types/catalog";
+import type { CardProduct } from "@/lib/catalog/card";
+import type { Category } from "@/types/catalog";
 
-type SortKey = "featured" | "bestsellers" | "name-asc" | "price-asc" | "price-desc";
+const SORTS = {
+  featured: "Featured",
+  bestsellers: "Best Sellers",
+  "name-asc": "Name A–Z",
+  "price-asc": "Price Low–High",
+  "price-desc": "Price High–Low",
+};
+type SortKey = keyof typeof SORTS;
 
 /** Lowercase letters and digits only. */
 const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
+type Params = { q: string; category: string; sort: string; offers: string; focus: string; size: string };
+
+/**
+ * Hands the filters in the address (?q=, ?category=…) to the listing. Kept apart so the listing
+ * itself is in the page from the start instead of waiting for the address to be read.
+ */
+function AddressFilters({ onRead }: { onRead: (p: Params) => void }) {
+  const get = useSearchParams();
+  const [q, category, sort, offers, focus, size] = ["q", "category", "sort", "offers", "focus", "size"].map((k) => get.get(k) ?? "");
+  useEffect(() => onRead({ q, category, sort, offers, focus, size }), [onRead, q, category, sort, offers, focus, size]);
+  return null;
+}
+
 export function ShopCatalog({
   products,
   categories,
-  promotions,
   lockedCategorySlug,
   themes = [],
 }: {
-  products: Product[];
+  products: CardProduct[];
   categories: Category[];
-  promotions: Promotion[];
   /** When rendered on /category/[slug], lock category filtering and show navigation links instead. */
   lockedCategorySlug?: string;
   /** Themes to filter a locked category by (Anime, Cars…). */
-  themes?: { slug: string; name: string; productIds: string[] }[];
+  themes?: { slug: string; name: string }[];
 }) {
-  const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("q") ?? "";
-  const initialCategory = lockedCategorySlug ?? searchParams.get("category") ?? "all";
-  const initialSort = (searchParams.get("sort") as SortKey) || "featured";
-  const shouldFocus = searchParams.get("focus") === "search";
-
-  const [query, setQuery] = useState(initialQuery);
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [query, setQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(lockedCategorySlug ?? "all");
   const [theme, setTheme] = useState("all");
-  const [offersOnly, setOffersOnly] = useState(searchParams.get("offers") === "1");
-  const [sort, setSort] = useState<SortKey>(initialSort);
+  const [offersOnly, setOffersOnly] = useState(false);
+  const [sort, setSort] = useState<SortKey>("featured");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (shouldFocus) searchInputRef.current?.focus();
-  }, [shouldFocus]);
-
-  // "?size=A5" (from the offer) sets every card to that size.
-  const size = searchParams.get("size");
-  useEffect(() => {
-    if (size) choose("Size", size);
-  }, [size]);
-
-  const promoProductIds = useMemo(() => new Set(promotions.flatMap((p) => p.productIds)), [promotions]);
+  const readAddress = useCallback(
+    (p: Params) => {
+      setQuery(p.q);
+      if (!lockedCategorySlug) setSelectedCategory(categories.some((c) => c.slug === p.category) ? p.category : "all");
+      setOffersOnly(p.offers === "1");
+      setSort(p.sort in SORTS ? (p.sort as SortKey) : "featured");
+      // "?size=A5" (from the offer) sets every card to that size.
+      if (p.size) choose("Size", p.size);
+      if (p.focus === "search") searchInputRef.current?.focus();
+    },
+    [categories, lockedCategorySlug],
+  );
 
   // The offer filter only helps where some products have an offer and others don't.
-  const offersVary = useMemo(() => {
-    const listed = products.filter((p) => !lockedCategorySlug || p.categorySlug === lockedCategorySlug);
-    return new Set(listed.map((p) => promoProductIds.has(p.id))).size > 1;
-  }, [products, lockedCategorySlug, promoProductIds]);
+  const offersVary = useMemo(() => new Set(products.map((p) => p.offerLabel !== null)).size > 1, [products]);
 
   // Each product's searchable text, letters and digits only, so "spider man", "spider-man"
   // and "spiderman" all find Spider-Man. Fields stay apart so a match can't run across two.
@@ -68,7 +79,7 @@ export function ShopCatalog({
       new Map(
         products.map((p) => [
           p.id,
-          [p.name, p.categoryName, p.tagline ?? "", p.description ?? "", ...p.variants.map((v) => v.name)].map(squash).join("|"),
+          [p.name, p.categoryName, ...p.search.split("|"), ...p.variants.map((v) => v.name)].map(squash).join("|"),
         ]),
       ),
     [products],
@@ -77,15 +88,10 @@ export function ShopCatalog({
   const filtered = useMemo(() => {
     const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const whole = words.join("");
-    const inTheme = theme === "all" ? null : new Set(themes.find((t) => t.slug === theme)?.productIds);
     const list = products.filter((p) => {
-      if (lockedCategorySlug) {
-        if (p.categorySlug !== lockedCategorySlug) return false;
-      } else if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) {
-        return false;
-      }
-      if (inTheme && !inTheme.has(p.id)) return false;
-      if (offersOnly && !promoProductIds.has(p.id)) return false;
+      if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) return false;
+      if (theme !== "all" && !p.themes.includes(theme)) return false;
+      if (offersOnly && p.offerLabel === null) return false;
       if (!whole) return true;
       // Options carry the names people search for: each coloring book, sticker and character.
       const text = searchText.get(p.id) ?? "";
@@ -107,7 +113,7 @@ export function ShopCatalog({
       return Number(b.isFeatured) - Number(a.isFeatured);
     });
     return sorted;
-  }, [products, searchText, lockedCategorySlug, selectedCategory, theme, themes, offersOnly, query, sort, promoProductIds]);
+  }, [products, searchText, selectedCategory, theme, offersOnly, query, sort]);
 
   const hasActiveFilters = Boolean(query.trim() || (!lockedCategorySlug && selectedCategory !== "all") || theme !== "all" || offersOnly);
 
@@ -121,6 +127,9 @@ export function ShopCatalog({
 
   return (
     <div>
+      <Suspense fallback={null}>
+        <AddressFilters onRead={readAddress} />
+      </Suspense>
       {/* Controls bar */}
       <div className="rounded-2xl border-2 border-ink bg-card p-4 shadow-sticker-sm sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -179,11 +188,11 @@ export function ShopCatalog({
                 onChange={(e) => setSort(e.target.value as SortKey)}
                 className="bg-transparent pr-1 font-display text-xs font-bold text-ink focus:outline-none"
               >
-                <option value="featured">Sort: Featured</option>
-                <option value="bestsellers">Sort: Best Sellers</option>
-                <option value="name-asc">Sort: Name A–Z</option>
-                <option value="price-asc">Sort: Price Low–High</option>
-                <option value="price-desc">Sort: Price High–Low</option>
+                {Object.entries(SORTS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    Sort: {label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -285,7 +294,7 @@ export function ShopCatalog({
       {filtered.length > 0 ? (
         <div className="mt-6">
           {/* A new search or filter starts again from the first page. */}
-          <ProductGrid key={`${query}|${selectedCategory}|${theme}|${offersOnly}|${sort}`} products={filtered} promotions={promotions} />
+          <ProductGrid key={`${query}|${selectedCategory}|${theme}|${offersOnly}|${sort}`} products={filtered} />
         </div>
       ) : (
         <div className="mt-10 rounded-3xl border-2 border-ink bg-card px-6 py-16 text-center shadow-sticker-sm">

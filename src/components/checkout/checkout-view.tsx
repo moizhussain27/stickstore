@@ -355,6 +355,11 @@ export function CheckoutView() {
               We&apos;ll confirm your order on WhatsApp. Your first name and city may appear in our &ldquo;recently
               ordered&rdquo; feed, never your phone number or address.
             </p>
+            <p>
+              By ordering you agree to our{" "}
+              <Link href="/terms" target="_blank" className="font-semibold text-ink underline underline-offset-4 hover:text-peel">terms</Link> and{" "}
+              <Link href="/delivery-returns" target="_blank" className="font-semibold text-ink underline underline-offset-4 hover:text-peel">delivery &amp; returns</Link>.
+            </p>
           </div>
         </aside>
       </div>

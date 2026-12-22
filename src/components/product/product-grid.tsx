@@ -4,16 +4,15 @@ import { ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "@/components/cart/cart-context";
 import { FillButton, FillUndo } from "@/components/cart/fill-the-rest";
-import { offerLabelFor } from "@/components/home/product-rail";
 import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
-import type { Product, Promotion } from "@/types/catalog";
+import type { CardProduct } from "@/lib/catalog/card";
 
 const PAGE = 24;
 
 /** A listing: 24 products at a time, add-to-bag on every card, and a running bag along the bottom. */
-export function ProductGrid({ products, promotions }: { products: Product[]; promotions: Promotion[] }) {
+export function ProductGrid({ products }: { products: CardProduct[] }) {
   const [shown, setShown] = useState(PAGE);
   const left = products.length - shown;
   return (
@@ -21,7 +20,7 @@ export function ProductGrid({ products, promotions }: { products: Product[]; pro
       <ul className="grid grid-cols-2 gap-x-3.5 gap-y-9 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
         {products.slice(0, shown).map((p, i) => (
           <li key={p.id}>
-            <ProductCard product={p} index={i} offerLabel={offerLabelFor(p.id, promotions)} />
+            <ProductCard product={p} index={i} priority={i < 4} />
           </li>
         ))}
       </ul>

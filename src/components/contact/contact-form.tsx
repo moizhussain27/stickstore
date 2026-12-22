@@ -1,11 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Send } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { siteConfig } from "@/config/site";
+import { waLink } from "@/lib/whatsapp";
 
 const contactSchema = z.object({
   fullName: z.string().trim().min(2, "Please enter your name."),
@@ -18,7 +21,8 @@ const contactSchema = z.object({
 type ContactValues = z.infer<typeof contactSchema>;
 
 export function ContactForm() {
-  const [sentName, setSentName] = useState<string | null>(null);
+  // The ready-to-send WhatsApp chat, kept so it can be opened again if the browser blocked it.
+  const [chat, setChat] = useState<{ name: string; href: string } | null>(null);
   const {
     register,
     handleSubmit,
@@ -30,21 +34,36 @@ export function ContactForm() {
   });
 
   const onSubmit = (values: ContactValues) => {
-    setSentName(values.fullName);
+    const text = [
+      `Hi STICKSTORE! I'm ${values.fullName}.`,
+      `Topic: ${values.topic}`,
+      values.message,
+      `My number: ${values.phone}${values.email ? `\nEmail: ${values.email}` : ""}`,
+    ].join("\n\n");
+    const href = waLink(siteConfig.contact.whatsapp, text);
+    if (!href) return;
+    window.open(href, "_blank", "noopener");
+    setChat({ name: values.fullName, href });
     reset();
   };
 
-  if (sentName) {
+  if (chat) {
     return (
       <div className="rounded-3xl border-2 border-ink bg-card p-8 shadow-sticker">
         <CheckCircle2 className="size-10 text-leaf" />
-        <h2 className="mt-4 text-2xl font-black">Thanks, {sentName}!</h2>
+        <h2 className="mt-4 text-2xl font-black">One more tap, {chat.name}.</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Your message has been received. Our STICKSTORE team will follow up on your phone or WhatsApp number shortly.
+          Your message is written out in WhatsApp. Press send there and it reaches us. WhatsApp didn&apos;t open?
         </p>
-        <Button type="button" variant="outline" className="mt-6" onClick={() => setSentName(null)}>
-          Send another message
-        </Button>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href={chat.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-leaf px-6 font-display text-sm font-bold text-card">
+            <WhatsAppIcon className="size-5" />
+            Open WhatsApp
+          </a>
+          <Button type="button" variant="outline" onClick={() => setChat(null)}>
+            Write another message
+          </Button>
+        </div>
       </div>
     );
   }
@@ -113,8 +132,8 @@ export function ContactForm() {
       </div>
 
       <Button type="submit" size="lg" disabled={isSubmitting} className="mt-6 w-full sm:w-auto">
-        <Send className="size-4" />
-        Send Message
+        <WhatsAppIcon className="size-5" />
+        Send on WhatsApp
       </Button>
     </form>
   );

@@ -9,7 +9,7 @@ const requestSchema = z.object({ items: bagLinesSchema, promoGroup: z.string().m
 /** POST /api/cart/fill — picks the designs for "Fill the rest for me". Prices are re-checked by /api/cart/validate. */
 export async function POST(request: Request) {
   try {
-    const parsed = requestSchema.safeParse(await request.json());
+    const parsed = requestSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Invalid bag." }, { status: 400 });
     const [products, promotions, collections] = await Promise.all([getProducts(), getActivePromotions(), getCollections()]);
     const lines = fillBag(parsed.data.items, parsed.data.promoGroup, { products, promotions, collections });

@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ShopCatalog } from "@/components/shop/shop-catalog";
-import { getActivePromotions, getCategories, getProducts, isListed } from "@/lib/catalog/queries";
+import { toCards } from "@/lib/catalog/card";
+import { getActivePromotions, getCategories, getCollections, getProducts, isListed } from "@/lib/catalog/queries";
 
 export const metadata: Metadata = {
   title: "Shop All",
+  alternates: { canonical: "/shop" },
   description:
     "Explore STICKSTORE custom posters, keychains, PVC cards, ready-made posters, coloring books, and sticker packs.",
 };
 
 export default async function ShopPage() {
-  const [products, categories, promotions] = await Promise.all([
+  const [products, categories, promotions, collections] = await Promise.all([
     getProducts(),
     getCategories(),
     getActivePromotions(),
+    getCollections(),
   ]);
 
   return (
@@ -26,17 +28,7 @@ export default async function ShopPage() {
         </p>
       </header>
 
-      <Suspense
-        fallback={
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-paper-deep" />
-            ))}
-          </div>
-        }
-      >
-        <ShopCatalog products={products.filter(isListed)} categories={categories} promotions={promotions} />
-      </Suspense>
+      <ShopCatalog products={toCards(products.filter(isListed), promotions, collections)} categories={categories} />
     </section>
   );
 }

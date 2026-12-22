@@ -7,6 +7,7 @@ import { Reveal } from "@/components/ui/reveal";
 
 export const metadata: Metadata = {
   title: "About",
+  alternates: { canonical: "/about" },
   description:
     "The story behind STICKSTORE — custom posters, keychains, PVC cards, sticker packs, and coloring books made to stand out.",
 };

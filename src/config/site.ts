@@ -3,7 +3,7 @@ export const siteConfig = {
   name: "STICKSTORE",
   shortName: "STICKSTORE",
   description:
-    "Custom posters, keychains, PVC cards, sticker packs, and coloring books by STICKSTORE. Bold prints delivered with Cash on Delivery.",
+    "Custom posters, keychains, PVC cards, sticker packs, and coloring books by STICKSTORE. Printed in Karachi, Cash on Delivery across Pakistan.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   currency: process.env.NEXT_PUBLIC_CURRENCY_CODE ?? "PKR",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-PK",

@@ -2,15 +2,9 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { ProductCard } from "@/components/product/product-card";
 import { Reveal } from "@/components/ui/reveal";
+import { toCards } from "@/lib/catalog/card";
 import { cn } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
-
-export function offerLabelFor(productId: string, promotions: Promotion[]) {
-  const promo = promotions
-    .filter((p) => p.productIds.includes(productId))
-    .sort((a, b) => a.buyQuantity - b.buyQuantity)[0];
-  return promo ? `Buy ${promo.buyQuantity} Get ${promo.freeQuantity}` : null;
-}
 
 export function ProductRail({
   id,
@@ -51,10 +45,10 @@ export function ProductRail({
           </Link>
         </div>
         <ul className="grid grid-cols-2 gap-x-3.5 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
-          {products.map((p, i) => (
+          {toCards(products, promotions).map((p, i) => (
             <li key={p.id}>
               <Reveal delay={(i % 4) * 0.05}>
-                <ProductCard product={p} index={i} offerLabel={offerLabelFor(p.id, promotions)} />
+                <ProductCard product={p} index={i} />
               </Reveal>
             </li>
           ))}

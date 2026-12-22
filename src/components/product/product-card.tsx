@@ -7,7 +7,7 @@ import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { variantImage } from "@/lib/promotions/engine";
 import { formatPrice, fromPrice, oldPrice } from "@/lib/utils";
-import type { Product } from "@/types/catalog";
+import type { CardProduct } from "@/lib/catalog/card";
 
 /**
  * STICKSTORE Product Card: the photo and name open the product, the controls under them add it
@@ -15,12 +15,10 @@ import type { Product } from "@/types/catalog";
  */
 export function ProductCard({
   product,
-  offerLabel,
   priority,
   index = 0,
 }: {
-  product: Product;
-  offerLabel?: string | null;
+  product: CardProduct;
   priority?: boolean;
   index?: number;
 }) {
@@ -56,9 +54,9 @@ export function ProductCard({
             />
           </div>
 
-          {offerLabel && (
+          {product.offerLabel && (
             <span className="absolute left-3 top-3 -rotate-3 rounded-full border-2 border-ink bg-peel px-2.5 py-1 font-display text-[0.7rem] font-extrabold uppercase tracking-wide text-card shadow-sticker-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-105">
-              {offerLabel}
+              {product.offerLabel}
             </span>
           )}
           {product.isCustomizable && (

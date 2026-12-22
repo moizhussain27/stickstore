@@ -6,6 +6,22 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Other sites can't show our pages in a frame and trick people into tapping them.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=15552000" },
+        ],
+      },
+    ];
+  },
   // Admin product-image uploads go through a server action, one file per request (max 5 MB each).
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
@@ -24,10 +40,13 @@ const nextConfig: NextConfig = {
         destination: "https://stickstore.pk/:path",
         permanent: true,
       },
+      { source: "/:old(refund-policy|returns|return-policy|shipping-policy|shipping)", destination: "/delivery-returns", permanent: false },
+      { source: "/privacy-policy", destination: "/privacy", permanent: false },
+      { source: "/terms-and-conditions", destination: "/terms", permanent: false },
       { source: "/studio", destination: "/customized", permanent: false },
       { source: "/category/custom-posters", destination: "/customized", permanent: false },
       {
-        source: "/product/:slug(custom-a4-poster|custom-a5-poster|custom-hexagon-poster|custom-wanted-poster)",
+        source: "/product/:slug(custom-a4-poster|custom-a5-poster|custom-hexagon-poster|custom-wanted-poster|keychain-pvc-card)",
         destination: "/customized?product=:slug",
         permanent: false,
       },

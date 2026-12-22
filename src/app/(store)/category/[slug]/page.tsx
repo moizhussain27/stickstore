@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { ShopCatalog } from "@/components/shop/shop-catalog";
 import { categoryArt } from "@/config/home";
+import { JsonLd, breadcrumbLd } from "@/lib/seo";
+import { toCards } from "@/lib/catalog/card";
 import { getWelcomeOffer } from "@/lib/catalog/welcome-offer";
-import { getActivePromotions, getCategories, getCollections, getProducts } from "@/lib/catalog/queries";
+import { getActivePromotions, getCategories, getCollections, getProducts, isListed } from "@/lib/catalog/queries";
 
 export async function generateStaticParams() {
   const categories = await getCategories();
@@ -18,7 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const category = categories.find((c) => c.slug === slug);
   if (!category) return { title: "Category Not Found" };
   return {
-    title: category.name,
+    title: `${category.name} in Pakistan`,
+    alternates: { canonical: `/category/${slug}` },
     description: categoryArt[slug]?.description ?? category.description ?? `Shop ${category.name} at STICKSTORE.`,
     openGraph: category.imageUrl ? { images: [{ url: category.imageUrl }] } : undefined,
   };
@@ -37,18 +39,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
 
+  const cards = toCards(products.filter((p) => p.categorySlug === slug && isListed(p)), promotions, collections);
   // Main themes with designs in this category; a theme includes its own sub-themes (Anime → Naruto).
-  const here = new Set(products.filter((p) => p.categorySlug === slug).map((p) => p.id));
-  const themes = collections
-    .filter((c) => !c.parentId)
-    .map((c) => {
-      const family = collections.filter((x) => x.id === c.id || x.parentId === c.id);
-      return { slug: c.slug, name: c.name, productIds: [...new Set(family.flatMap((x) => x.productIds))].filter((id) => here.has(id)) };
-    })
-    .filter((t) => t.productIds.length > 0);
+  const themes = collections.filter((c) => !c.parentId && cards.some((p) => p.themes.includes(c.slug))).map((c) => ({ slug: c.slug, name: c.name }));
 
   return (
     <section className="container-x pb-24 pt-8 md:pb-32 md:pt-12">
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Shop", path: "/shop" }, { name: category.name, path: `/category/${slug}` }])} />
       <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs font-medium text-ink-soft">
         <Link href="/" className="hover:text-peel">Home</Link>
         <span aria-hidden>/</span>
@@ -67,7 +64,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           )}
         </div>
         <p className="label shrink-0 rounded-full border-2 border-ink bg-card px-4 py-2 shadow-sticker-sm">
-          {products.filter((p) => p.categorySlug === slug).length} products
+          {cards.length} product{cards.length === 1 ? "" : "s"}
         </p>
       </header>
 
@@ -80,23 +77,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </p>
       )}
 
-      <Suspense
-        fallback={
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-paper-deep" />
-            ))}
-          </div>
-        }
-      >
-        <ShopCatalog
-          products={products}
-          categories={categories}
-          promotions={promotions}
-          lockedCategorySlug={slug}
-          themes={themes}
-        />
-      </Suspense>
+      <ShopCatalog products={cards} categories={categories} lockedCategorySlug={slug} themes={themes} />
     </section>
   );
 }

@@ -38,6 +38,9 @@ export async function Footer() {
             <li><Link className="text-card/85 transition-colors hover:text-peel" href="/#offers">Special Offers</Link></li>
             <li><Link className="text-card/85 transition-colors hover:text-peel" href="/about">About Us</Link></li>
             <li><Link className="text-card/85 transition-colors hover:text-peel" href="/contact">Contact</Link></li>
+            <li><Link className="text-card/85 transition-colors hover:text-peel" href="/delivery-returns">Delivery &amp; Returns</Link></li>
+            <li><Link className="text-card/85 transition-colors hover:text-peel" href="/privacy">Privacy</Link></li>
+            <li><Link className="text-card/85 transition-colors hover:text-peel" href="/terms">Terms</Link></li>
             {contact.email && (
               <li><a className="text-card/85 transition-colors hover:text-peel" href={`mailto:${contact.email}`}>{contact.email}</a></li>
             )}

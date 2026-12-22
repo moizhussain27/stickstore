@@ -200,7 +200,10 @@ export function variantSize(options: Record<string, string> | null | undefined):
  * The photo for a chosen variant: the one whose description names a chosen option ("… with
  * chain" / "… without chain"). Products whose photos don't name options use their first photo.
  */
-export function variantImage(product: Pick<Product, "images" | "variants">, options: Record<string, string> | null | undefined) {
+export function variantImage<I extends { url: string; alt: string | null }>(
+  product: { images: I[]; variants: { options: Record<string, string> }[] },
+  options: Record<string, string> | null | undefined,
+): I | undefined {
   for (const [name, value] of Object.entries(options ?? {})) {
     if (new Set(product.variants.map((v) => v.options[name])).size < 2) continue;
     const named = product.images.filter((i) => i.alt?.toLowerCase().includes(value.toLowerCase()));

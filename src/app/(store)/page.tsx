@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BestsellerIndex } from "@/components/home/bestseller-index";
 import { BrandIntro } from "@/components/home/brand-intro";
 import { CategoryJourney, type JourneyPanel } from "@/components/home/category-journey";
@@ -7,7 +8,7 @@ import { HeroScene } from "@/components/home/hero-scene";
 import { RealPrints } from "@/components/home/real-prints";
 import { OffersStack } from "@/components/home/offers-stack";
 import { ShopBy, type ShopByTile } from "@/components/home/shop-by";
-import { offerLabelFor } from "@/components/home/product-rail";
+import { offerLabelFor } from "@/lib/catalog/card";
 import { Testimonials } from "@/components/home/testimonials";
 import { WhyUs } from "@/components/home/why-us";
 import { categoryArt, chatScreenshots, testimonials } from "@/config/home";
@@ -15,8 +16,11 @@ import { themeArt } from "@/config/theme-art";
 import { categoryFormats } from "@/lib/catalog/formats";
 import { getActivePromotions, getBestsellers, getCategories, getCollections, getFeaturedProducts, getProducts } from "@/lib/catalog/queries";
 import { isStickerSheet } from "@/lib/catalog/stickers";
+import { JsonLd, storeLd } from "@/lib/seo";
 import { formatPrice, fromPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
  * Homepage — a scroll-driven journey through the brand:
@@ -91,6 +95,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={storeLd} />
       <HeroScene offerLine={firstOffer ? `Buy ${firstOffer.buy} Get ${firstOffer.free} Free on eligible items` : null} />
       <RealPrints />
       <BrandIntro />

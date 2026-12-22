@@ -5,7 +5,8 @@ import { getActivePromotions, getProducts } from "@/lib/catalog/queries";
 import { PRINT_SHAPES } from "@/lib/studio/config";
 
 export const metadata: Metadata = {
-  title: "Customized",
+  title: "Custom Posters & Keychains from Your Photo",
+  alternates: { canonical: "/customized" },
   description: "Customize your own poster, quote, typography, wanted poster or keychain card — live 3D preview, Cash on Delivery across Pakistan.",
 };
 

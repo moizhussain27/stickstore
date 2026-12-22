@@ -317,7 +317,7 @@ function drawWanted(ctx: CanvasRenderingContext2D, w: number, h: number, u: numb
   g.addColorStop(1, c.stops[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  grain(ctx, w, h, side.layout === "modern" || side.layout === "grand" ? 0.12 : 0.28);
+  grain(ctx, w, h, side.layout === "grand" ? 0.12 : 0.28);
 
   const fit = (text: string, maxPx: number, family: string, weight = 400, maxW = w - 16 * u) => {
     let px = maxPx;
@@ -344,96 +344,7 @@ function drawWanted(ctx: CanvasRenderingContext2D, w: number, h: number, u: numb
     return;
   }
 
-  if (side.layout === "modern") {
-    const f = assets.fonts;
-    const bandH = 24 * u;
-    ctx.fillRect(0, top, w, bandH);
-    ctx.fillStyle = c.stops[0];
-    let px = fit("WANTED", 20 * u, f.bebas, 400, w - 20 * u);
-    ctx.font = `400 ${px}px ${f.bebas}`;
-    spacedText(ctx, "WANTED", w / 2, top + bandH / 2 + px * 0.36, 2.4 * u);
-    const m = 7 * u;
-    const box = { x: m, y: top + bandH + m, w: w - 2 * m, h: Math.max(20 * u, h - top - bandH - m - 46 * u) };
-    drawPhotoOrPlaceholder(ctx, box, side, assets, u);
-    ctx.fillStyle = c.ink;
-    let y = box.y + box.h + 3 * u;
-    px = fit(name, 16 * u, f.bebas);
-    y += px * 0.85;
-    ctx.font = `400 ${px}px ${f.bebas}`;
-    ctx.textAlign = "center";
-    ctx.fillText(name, w / 2, y);
-    if (crime) {
-      px = fit(`WANTED FOR ${crime}`, 3.8 * u, f.inter, 600);
-      y += px + 2.5 * u;
-      ctx.globalAlpha = 0.8;
-      ctx.fillText(`WANTED FOR ${crime}`, w / 2, y);
-      ctx.globalAlpha = 1;
-    }
-    const label = reward ? `REWARD  ${reward}` : "REWARD";
-    px = fit(label, 7.5 * u, f.bebas, 400, w - 30 * u);
-    ctx.font = `400 ${px}px ${f.bebas}`;
-    const pillW = ctx.measureText(label).width + 10 * u;
-    const pillH = px + 4 * u;
-    const pillY = h - 6 * u - pillH;
-    ctx.fillStyle = c.accent;
-    ctx.beginPath();
-    ctx.roundRect((w - pillW) / 2, pillY, pillW, pillH, pillH / 2);
-    ctx.fill();
-    ctx.fillStyle = c.stops[0];
-    ctx.fillText(label, w / 2, pillY + pillH / 2 + px * 0.36);
-    return;
-  }
-
   const rye = assets.fonts.rye;
-  if (side.layout === "bounty") {
-    ctx.lineWidth = 2.2 * u;
-    ctx.strokeRect(3.5 * u, 3.5 * u + top, w - 7 * u, h - 7 * u - top);
-    ctx.lineWidth = 0.6 * u;
-    ctx.strokeRect(6.5 * u, 6.5 * u + top, w - 13 * u, h - 13 * u - top);
-    for (const [x, y] of [
-      [9.5 * u, 9.5 * u + top],
-      [w - 9.5 * u, 9.5 * u + top],
-      [9.5 * u, h - 9.5 * u],
-      [w - 9.5 * u, h - 9.5 * u],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(x, y, 1.3 * u, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    let y = 9 * u + top;
-    let px = fit("WANTED", 27 * u, rye, 400, w - 24 * u);
-    y += px * 0.92;
-    ctx.fillText("WANTED", w / 2, y);
-    // Room for everything below the photo, so the text never overlaps.
-    const below = 3 * u + 12 * u + (crime ? 6 * u : 0) + 8 * u + (reward ? 12.5 * u : 0) + 17 * u;
-    const box = { x: 13 * u, y: y + 4 * u, w: w - 26 * u, h: Math.max(20 * u, h - y - 4 * u - below) };
-    drawPhotoOrPlaceholder(ctx, box, side, assets, u);
-    ctx.lineWidth = 1.6 * u;
-    ctx.strokeRect(box.x, box.y, box.w, box.h);
-    y = box.y + box.h + 3 * u;
-    px = fit(name, 12 * u, rye, 400, w - 24 * u);
-    y += px;
-    ctx.fillText(name, w / 2, y);
-    if (crime) {
-      px = fit(crime, 4 * u, assets.fonts.playfair, 700, w - 24 * u);
-      y += px + 2 * u;
-      ctx.fillText(crime, w / 2, y);
-    }
-    ctx.font = `700 ${4.4 * u}px ${assets.fonts.playfair}`;
-    y += 8 * u;
-    spacedText(ctx, "BOUNTY", w / 2, y, 1.2 * u);
-    if (reward) {
-      ctx.fillStyle = c.accent;
-      px = fit(reward, 11 * u, rye, 400, w - 24 * u);
-      y += px + 1.5 * u;
-      ctx.textAlign = "center";
-      ctx.fillText(reward, w / 2, y);
-      ctx.fillStyle = c.ink;
-    }
-    ctx.font = `700 ${3.4 * u}px ${assets.fonts.playfair}`;
-    spacedText(ctx, "DEAD OR ALIVE", w / 2, h - 10.5 * u, 0.9 * u);
-    return;
-  }
 
   // Classic
   ctx.lineWidth = 0.8 * u;

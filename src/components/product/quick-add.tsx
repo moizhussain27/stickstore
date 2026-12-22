@@ -8,7 +8,7 @@ import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { offerGroupFor, variantImage } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
-import type { Product } from "@/types/catalog";
+import type { CardProduct } from "@/lib/catalog/card";
 
 // One choice for every card: pick A5 once and the next 29 posters are A5 too.
 type Choice = Record<string, string>;
@@ -25,17 +25,17 @@ export const choose = (group: string, value: string) => {
 };
 
 /** The variant a card would add: the closest match to the shopper's last choices that can be bought. */
-export function useCardVariant(product: Product) {
+export function useCardVariant(product: CardProduct) {
   const wanted = useSyncExternalStore(subscribe, () => choice, () => NONE);
   const buyable = product.variants.filter((v) => (v.price ?? product.basePrice) !== null && !(v.trackStock && v.stock <= 0));
-  const score = (v: Product["variants"][number]) => Object.entries(v.options).filter(([k, x]) => wanted[k] === x).length;
-  return buyable.reduce<Product["variants"][number] | null>((best, v) => (!best || score(v) > score(best) ? v : best), null);
+  const score = (v: CardProduct["variants"][number]) => Object.entries(v.options).filter(([k, x]) => wanted[k] === x).length;
+  return buyable.reduce<CardProduct["variants"][number] | null>((best, v) => (!best || score(v) > score(best) ? v : best), null);
 }
 
 const SHORT: Record<string, string> = { "With chain": "Chain", "Without chain": "No chain" };
 
 /** Size (or chain) and "Add" right on a product card, without opening the product or the bag. */
-export function QuickAdd({ product }: { product: Product }) {
+export function QuickAdd({ product }: { product: CardProduct }) {
   const { items, addItem, updateQty } = useCart();
   const variant = useCardVariant(product);
 

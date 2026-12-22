@@ -168,7 +168,6 @@ export function Studio({ products }: { products: StudioProduct[] }) {
           ...sides.flatMap((s): FontKey[] => {
             const sd = design.sides[s];
             if (sd.template === "wanted") {
-              if (sd.layout === "modern") return ["bebas"];
               if (sd.layout === "swords") return ["playfair"];
               if (sd.layout === "grand") return ["playfair", "caveat", "bebas"];
               return ["rye", "playfair"];

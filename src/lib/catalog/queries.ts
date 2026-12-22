@@ -122,6 +122,8 @@ function seedCatalog() {
  * their products stay active because Customized orders use them for pricing.
  */
 const HIDDEN_CATEGORY_SLUGS = new Set(["custom-posters"]);
+/** Blank products sold only through /customized: active for pricing, but not listed in the shop. */
+const STUDIO_ONLY_SLUGS = new Set(["keychain-pvc-card"]);
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheLife("hours");
@@ -192,7 +194,7 @@ export async function getActivePromotions(): Promise<Promotion[]> {
 
 /** Products shown in storefront listings (hidden categories are made in /customized instead). */
 export function isListed(p: Product) {
-  return !HIDDEN_CATEGORY_SLUGS.has(p.categorySlug);
+  return !HIDDEN_CATEGORY_SLUGS.has(p.categorySlug) && !STUDIO_ONLY_SLUGS.has(p.slug);
 }
 
 export async function getFeaturedProducts(limit = 8) {
