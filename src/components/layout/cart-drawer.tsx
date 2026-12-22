@@ -47,6 +47,8 @@ export function CartDrawer() {
   }, [drawerOpen, closeDrawer]);
 
   const evalByVariant = new Map((evaluation?.items ?? []).map((l) => [l.variantId, l]));
+  // Shown where a price is not known yet: still being worked out, or it could not be.
+  const pendingText = isValidating ? "Calculating…" : "Not available";
   const freeItems = evaluation?.freeItems ?? [];
   // "Fill the rest" already covers its own group.
   const filling = new Set(evaluation?.fill?.map((f) => f.promoGroup));
@@ -222,7 +224,7 @@ export function CartDrawer() {
                                 {payable !== null ? (
                                   <PriceWithWas price={payable} was={listPrice !== null ? listPrice * item.quantity : null} wasClassName="text-xs" />
                                 ) : (
-                                  <span className="text-xs text-ink-mute">Price TBD</span>
+                                  <span className="text-xs text-ink-mute">{pendingText}</span>
                                 )}
                               </p>
                             </div>
@@ -288,7 +290,7 @@ export function CartDrawer() {
                         {evaluation && !evaluation.hasUnpricedItems ? (
                           <PriceWithWas price={evaluation.totals.payableSubtotal} was={evaluation.totals.grossSubtotal} />
                         ) : (
-                          "Price TBD"
+                          pendingText
                         )}
                       </span>
                     </div>
@@ -319,7 +321,7 @@ export function CartDrawer() {
                         {isValidating && <Loader2 className="size-4 animate-spin text-peel" />}
                         {evaluation && !evaluation.hasUnpricedItems
                           ? formatPrice(evaluation.totals.finalTotal)
-                          : "Set in Admin"}
+                          : pendingText}
                       </span>
                     </div>
                   </div>
