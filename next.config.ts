@@ -16,6 +16,14 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   async redirects() {
     return [
+      // The old address sends everyone to the store's own domain. API calls stay put, so a bag
+      // left open on the old address can still finish its order.
+      {
+        source: "/:path((?!api/|_next/).*)",
+        has: [{ type: "host", value: "stickstore.vercel.app" }],
+        destination: "https://stickstore.pk/:path",
+        permanent: true,
+      },
       { source: "/studio", destination: "/customized", permanent: false },
       { source: "/category/custom-posters", destination: "/customized", permanent: false },
       {
