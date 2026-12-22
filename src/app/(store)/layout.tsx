@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { CartProvider } from "@/components/cart/cart-context";
 import { Footer } from "@/components/layout/footer";
-import { Header, type NavLink, type ThemeNavItem } from "@/components/layout/header";
+import { Header, type ThemeNavItem } from "@/components/layout/header";
 import { OfferBar } from "@/components/layout/offer-bar";
 import { OfferPopup } from "@/components/layout/offer-popup";
 import { WhatsAppButton } from "@/components/layout/whatsapp-button";
-import { getCategories, getCollections } from "@/lib/catalog/queries";
+import { getCollections } from "@/lib/catalog/queries";
 import { getWelcomeOffer } from "@/lib/catalog/welcome-offer";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -36,10 +36,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   );
 }
 
-/** The header with its "Shop By" menu: product types (categories) and themes (collections). */
+/** The header with its "Shop By" menu of themes (collections). */
 async function StoreHeader() {
-  const [categories, collections] = await Promise.all([getCategories(), getCollections()]);
-  const products: NavLink[] = categories.filter((c) => (c.productCount ?? 1) > 0).map((c) => ({ slug: c.slug, name: c.name }));
+  const collections = await getCollections();
   const hasProducts = (id: string): boolean =>
     collections.some((c) => (c.id === id && c.productIds.length > 0) || (c.parentId === id && hasProducts(c.id)));
   const themes: ThemeNavItem[] = collections
@@ -49,5 +48,5 @@ async function StoreHeader() {
       name: t.name,
       children: collections.filter((c) => c.parentId === t.id && hasProducts(c.id)).map((c) => ({ slug: c.slug, name: c.name })),
     }));
-  return <Header products={products} themes={themes} />;
+  return <Header themes={themes} />;
 }

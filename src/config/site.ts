@@ -22,11 +22,12 @@ export const siteConfig = {
 } as const;
 
 export const mainNav = [
-  { label: "Shop All", href: "/shop" },
+  { label: "Shop By", href: "/#shop-by" },
+  { label: "Posters", href: "/category/posters" },
   { label: "Keychains", href: "/category/keychains-pvc-cards" },
   { label: "Stickers", href: "/category/sticker-packs" },
-  { label: "Coloring Books", href: "/category/coloring-books" },
-  { label: "Shop By", href: "/#shop-by" },
+  // One product holds every book, so its own page opens right away.
+  { label: "Coloring Books", href: "/product/coloring-book-pack" },
   { label: "Customized", href: "/customized" },
   { label: "About", href: "/about" },
 ] as const;

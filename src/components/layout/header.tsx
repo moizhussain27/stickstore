@@ -17,7 +17,7 @@ export type ThemeNavItem = NavLink & { children: NavLink[] };
 
 const SHOP_BY_HREF = "/#shop-by";
 
-export function Header({ products = [], themes = [] }: { products?: NavLink[]; themes?: ThemeNavItem[] }) {
+export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
   const pathname = usePathname();
   const { totalCount: bagCount, openDrawer } = useCart();
   // The saved bag only exists in the browser: show its count once this header has hydrated.
@@ -25,8 +25,9 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
   const [scrolled, setScrolled] = useState(false);
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const menuOpen = menuOpenPath === pathname;
-  // The phone menu already lists some categories as main links.
-  const moreProducts = products.filter((p) => !mainNav.some((n) => n.href === `/category/${p.slug}`));
+  // Themes with their own series (Anime: Naruto, One Piece…) need room for the list; the others are single links.
+  const series = themes.filter((t) => t.children.length > 0);
+  const plain = themes.filter((t) => t.children.length === 0);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -49,9 +50,9 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
           <nav aria-label="Main" className="hidden lg:block">
             <ul className="flex items-center gap-1">
               {mainNav.map((item) => {
-                const isShopBy = item.href === SHOP_BY_HREF && (products.length > 0 || themes.length > 0);
+                const isShopBy = item.href === SHOP_BY_HREF && themes.length > 0;
                 const active = isShopBy
-                  ? (pathname.startsWith("/category/") && !mainNav.some((n) => n.href === pathname)) || pathname.startsWith("/collections/")
+                  ? pathname.startsWith("/collections/")
                   : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 const pill = cn(
                   "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card xl:px-3.5",
@@ -72,53 +73,38 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
                       {item.label}
                       <ChevronDown className="size-3.5 transition-transform group-hover/shopby:rotate-180" aria-hidden />
                     </Link>
-                    {/* Hover / keyboard-focus dropdown: product types on the left, themes on the right. */}
-                    <div className="invisible absolute left-1/2 top-full z-50 w-max max-w-[min(52rem,92vw)] -translate-x-1/2 pt-3 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/shopby:visible group-focus-within/shopby:opacity-100 group-hover/shopby:visible group-hover/shopby:opacity-100">
+                    {/* Hover / keyboard-focus dropdown: themes with their own series on the left, the rest in even tiles. */}
+                    <div className="invisible absolute left-0 top-full z-50 w-max max-w-[92vw] pt-3 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/shopby:visible group-focus-within/shopby:opacity-100 group-hover/shopby:visible group-hover/shopby:opacity-100">
                       <div className="flex overflow-hidden rounded-2xl border-2 border-ink bg-card shadow-sticker">
-                        {products.length > 0 && (
-                          <div className="min-w-56 border-r-2 border-ink bg-ink p-5 text-card">
-                            <p className="label mb-3 text-sun">By product</p>
-                            <ul className="space-y-1">
-                              {products.map((p) => (
-                                <li key={p.slug}>
-                                  <Link
-                                    href={`/category/${p.slug}`}
-                                    className={cn(
-                                      "block py-1 font-display text-lg font-black leading-tight tracking-tight transition-colors hover:text-peel",
-                                      pathname === `/category/${p.slug}` && "text-peel",
-                                    )}
-                                  >
-                                    {p.name}
+                        {series.map((t) => (
+                          <div key={t.slug} className="min-w-52 bg-ink p-6 text-card">
+                            <Link href={`/collections/${t.slug}`} className="font-display text-xl font-black leading-none tracking-tight transition-colors hover:text-peel">
+                              {t.name}
+                            </Link>
+                            <ul className="mt-3.5 space-y-0.5">
+                              {t.children.map((c) => (
+                                <li key={c.slug}>
+                                  <Link href={`/collections/${c.slug}`} className="block py-1 text-sm font-medium text-card/80 transition-colors hover:text-peel">
+                                    {c.name}
                                   </Link>
                                 </li>
                               ))}
                             </ul>
                           </div>
-                        )}
-                        {themes.length > 0 && (
-                          <div className="p-5">
-                            <p className="label mb-3 text-peel">By theme</p>
-                            <div className="grid grid-cols-[repeat(3,minmax(8.5rem,auto))] gap-x-8 gap-y-5">
-                              {themes.map((t) => (
-                                <div key={t.slug}>
-                                  <Link href={`/collections/${t.slug}`} className="font-display text-sm font-black uppercase tracking-tight hover:text-peel">
-                                    {t.name}
-                                  </Link>
-                                  {t.children.length > 0 && (
-                                    <ul className="mt-1.5 space-y-1">
-                                      {t.children.map((c) => (
-                                        <li key={c.slug}>
-                                          <Link href={`/collections/${c.slug}`} className="text-sm text-ink-soft hover:text-peel">
-                                            {c.name}
-                                          </Link>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
+                        ))}
+                        {plain.length > 0 && (
+                          <ul className="grid auto-rows-fr grid-cols-3 gap-2 p-4">
+                            {plain.map((t) => (
+                              <li key={t.slug}>
+                                <Link
+                                  href={`/collections/${t.slug}`}
+                                  className="flex h-full min-h-14 min-w-36 items-center rounded-xl border border-line bg-paper px-4 font-display text-base font-extrabold tracking-tight transition-colors hover:border-ink hover:bg-ink hover:text-card"
+                                >
+                                  {t.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
                         )}
                       </div>
                     </div>
@@ -210,52 +196,43 @@ export function Header({ products = [], themes = [] }: { products?: NavLink[]; t
                   </li>
                 </ul>
 
-                {moreProducts.length > 0 && (
-                  <div className="mt-8 border-t border-card/15 pt-6">
-                    <p className="label mb-3 text-card/45">More products</p>
-                    <ul className="flex flex-wrap gap-2">
-                      {moreProducts.map((p) => (
-                        <li key={p.slug}>
-                          <Link
-                            href={`/category/${p.slug}`}
-                            onClick={() => setMenuOpenPath(null)}
-                            className="inline-flex rounded-full border border-card/25 px-4 py-2 font-display text-base font-extrabold tracking-tight hover:border-peel hover:bg-peel"
-                          >
-                            {p.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
                 {themes.length > 0 && (
                   <div className="mt-8 border-t border-card/15 pt-6">
-                    <p className="label mb-3 text-card/45">Shop by theme</p>
-                    <ul className="space-y-4">
-                      {themes.map((t) => (
-                        <li key={t.slug}>
+                    <p className="label mb-4 text-card/45">Shop by theme</p>
+                    {series.map((t) => (
+                      <div key={t.slug} className="mb-5">
+                        <Link
+                          href={`/collections/${t.slug}`}
+                          onClick={() => setMenuOpenPath(null)}
+                          className="font-display text-xl font-extrabold tracking-tight hover:text-peel"
+                        >
+                          {t.name}
+                        </Link>
+                        <ul className="mt-2.5 flex flex-wrap gap-2">
+                          {t.children.map((c) => (
+                            <li key={c.slug}>
+                              <Link
+                                href={`/collections/${c.slug}`}
+                                onClick={() => setMenuOpenPath(null)}
+                                className="inline-flex rounded-full border border-card/25 px-3.5 py-2 text-sm font-semibold text-card/85 hover:border-peel hover:bg-peel hover:text-card"
+                              >
+                                {c.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {plain.map((t, i) => (
+                        <li key={t.slug} className={cn(i === plain.length - 1 && plain.length % 2 === 1 && "max-sm:col-span-2")}>
                           <Link
                             href={`/collections/${t.slug}`}
                             onClick={() => setMenuOpenPath(null)}
-                            className="font-display text-xl font-extrabold tracking-tight hover:text-peel"
+                            className="flex h-13 items-center rounded-xl border border-card/20 px-4 font-display text-lg font-extrabold tracking-tight transition-colors hover:border-peel hover:bg-peel"
                           >
                             {t.name}
                           </Link>
-                          {t.children.length > 0 && (
-                            <ul className="mt-2 flex flex-wrap gap-2">
-                              {t.children.map((c) => (
-                                <li key={c.slug}>
-                                  <Link
-                                    href={`/collections/${c.slug}`}
-                                    onClick={() => setMenuOpenPath(null)}
-                                    className="inline-flex rounded-full border border-card/25 px-3 py-1.5 text-sm font-semibold text-card/85 hover:border-peel hover:bg-peel hover:text-card"
-                                  >
-                                    {c.name}
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
                         </li>
                       ))}
                     </ul>
