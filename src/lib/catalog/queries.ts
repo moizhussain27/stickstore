@@ -25,6 +25,9 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
+/** The sticker pictures were cut again under the same names; the number makes phones fetch the new ones instead of the ones they saved. */
+const freshPicture = (url: string) => (/^\/images\/stickers\/[^?]+$/.test(url) ? `${url}?v=2` : url);
+
 function mapProduct(r: Row): Product {
   return {
     id: r.id,
@@ -42,7 +45,7 @@ function mapProduct(r: Row): Product {
     isFeatured: r.is_featured,
     isBestseller: r.is_bestseller,
     images: (r.images ?? [])
-      .map((i: Row) => ({ id: i.id, url: i.url, alt: i.alt, sortOrder: i.sort_order }))
+      .map((i: Row) => ({ id: i.id, url: freshPicture(i.url), alt: i.alt, sortOrder: i.sort_order }))
       .sort((a: { sortOrder: number }, b: { sortOrder: number }) => a.sortOrder - b.sortOrder),
     variants: (r.variants ?? [])
       .filter((v: Row) => v.is_active)

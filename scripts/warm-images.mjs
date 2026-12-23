@@ -13,7 +13,7 @@ const page = async (path) => (await fetch(`${base}${path}`)).text();
 const [shop, home] = await Promise.all([page("/shop"), page("/")]);
 
 const remote = shop.match(/https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/product-images\/[^"\\\s]+?\.(?:webp|jpe?g|png)/g) ?? [];
-const local = (shop.match(/(?<![\w.])\/images\/[A-Za-z0-9/_.-]+?\.(?:webp|jpe?g|png)/g) ?? []);
+const local = (shop.match(/(?<![\w.])\/images\/[A-Za-z0-9/_.-]+?\.(?:webp|jpe?g|png)(?:\?v=\d+)?/g) ?? []);
 const homeImages = [...home.matchAll(/\/_next\/image\?url=([^&"]+)&amp;w=\d+/g)].map((m) => decodeURIComponent(m[1]));
 
 const jobs = new Set();

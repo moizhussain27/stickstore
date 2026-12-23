@@ -31,8 +31,8 @@ export const categoryArt: Record<
   "sticker-packs": {
     headline: "Stick them on everything.",
     description: "Laminated die-cut stickers. Rs 100 each, or any 5 for Rs 400.",
-    image: "/images/stickers/all.webp",
-    extraImages: ["/images/stickers/naruto-laminated-sticker-sheet/sheet.webp", "/images/stickers/doraemon-laminated-sticker-sheet/bottle.webp"],
+    image: "/images/stickers/all.webp?v=2",
+    extraImages: ["/images/stickers/naruto-laminated-sticker-sheet/sheet.webp?v=2", "/images/stickers/doraemon-laminated-sticker-sheet/bottle.webp?v=2"],
     formatsLabel: "Sheets",
   },
   "name-slips": {

@@ -70,6 +70,8 @@ const nextConfig: NextConfig = {
     // product page share the 750 version. `npm run warm-images` makes them ahead of customers.
     deviceSizes: [750, 1080, 1600, 2048],
     imageSizes: [64, 128, 256, 384],
+    // Lets a picture carry a version, like sheet.webp?v=2.
+    localPatterns: [{ pathname: "/**" }],
     remotePatterns: supabaseHostname
       ? [{ protocol: "https", hostname: supabaseHostname, pathname: "/storage/v1/object/public/**" }]
       : [],
