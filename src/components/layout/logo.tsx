@@ -64,6 +64,7 @@ export function BrandMark({
  * Primary navigation brand link:
  * - Desktop (`sm+`): official horizontal logo
  * - Compact / mobile (`<sm`): official standalone brand icon
+ * Both are preloaded, so `sizes` asks for only a tiny copy of the one that is hidden.
  */
 export function Logo({
   tone = "light",
@@ -80,8 +81,8 @@ export function Logo({
       aria-label="STICKSTORE — Home"
       className={cn("inline-flex shrink-0 items-center transition-opacity hover:opacity-85", className)}
     >
-      <BrandMark variant="icon" tone={tone} priority={priority} alt="STICKSTORE" className="h-9 w-9 sm:hidden" />
-      <BrandMark variant="horizontal" tone={tone} priority={priority} alt="STICKSTORE" className="hidden h-9 w-auto sm:block md:h-10" />
+      <BrandMark variant="icon" tone={tone} priority={priority} alt="STICKSTORE" sizes="(min-width: 640px) 1px, 36px" className="h-9 w-9 sm:hidden" />
+      <BrandMark variant="horizontal" tone={tone} priority={priority} alt="STICKSTORE" sizes="(max-width: 639px) 1px, 153px" className="hidden h-9 w-auto sm:block md:h-10" />
     </Link>
   );
 }

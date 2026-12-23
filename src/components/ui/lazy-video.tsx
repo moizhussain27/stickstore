@@ -5,14 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Silent looping clip from /public/videos. Only its cover loads with the page; the video is
- * fetched when it comes near the screen and pauses when it leaves. With data saver or reduced
+ * Silent looping clip from /public/videos. Nothing loads with the page: the cover is fetched when
+ * the clip is about a screen away (never, for one hidden at this screen size), the video when it
+ * comes near, and it pauses when it leaves. With data saver or reduced
  * motion on, it waits for the visitor to press play.
  */
 export function LazyVideo({ name, label, width, height, className }: { name: string; label: string; width: number; height: number; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const stopped = useRef(false);
   const [playing, setPlaying] = useState(false);
+  const [cover, setCover] = useState(false);
 
   useEffect(() => {
     const video = ref.current;
@@ -26,8 +28,20 @@ export function LazyVideo({ name, label, width, height, className }: { name: str
       },
       { rootMargin: "150px" },
     );
+    const coverWatch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setCover(true);
+        coverWatch.disconnect();
+      },
+      { rootMargin: "900px" },
+    );
     watch.observe(video);
-    return () => watch.disconnect();
+    coverWatch.observe(video);
+    return () => {
+      watch.disconnect();
+      coverWatch.disconnect();
+    };
   }, []);
 
   const toggle = () => {
@@ -43,7 +57,7 @@ export function LazyVideo({ name, label, width, height, className }: { name: str
       <video
         ref={ref}
         src={`/videos/${name}.mp4`}
-        poster={`/videos/${name}-cover.webp`}
+        poster={cover ? `/videos/${name}-cover.webp` : undefined}
         width={width}
         height={height}
         preload="none"

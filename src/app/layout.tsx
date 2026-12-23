@@ -21,6 +21,8 @@ const mono = JetBrains_Mono({
   weight: ["500", "600"],
   variable: "--font-jetbrains",
   display: "swap",
+  // Small labels and prices only: let the headline fonts and first picture arrive before it.
+  preload: false,
 });
 
 export const metadata: Metadata = {

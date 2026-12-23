@@ -373,3 +373,9 @@ body:has([data-checkout]) [data-offer-bar] {
 @media (prefers-reduced-motion: reduce) {
   .studio-pop { animation: none; }
 }
+
+/* Homepage sections skipped for the first paint; see components/home/below-fold.tsx. */
+.below-fold > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

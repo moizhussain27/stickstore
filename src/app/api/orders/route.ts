@@ -159,8 +159,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Order created without confirmation ID." }, { status: 500 });
     }
 
-    // Invalidate catalogue cache immediately so tracked stock counts stay fresh
-    revalidateTag(CATALOG_TAG, { expire: 0 });
+    // Refresh stock counts in the background: the next visitor doesn't wait for every page to be
+    // rebuilt, and place_order checks the real stock anyway.
+    revalidateTag(CATALOG_TAG, "max");
     // Fresh entry for the storefront's real "recent orders" feed.
     revalidateTag(RECENT_ORDERS_TAG, { expire: 0 });
     await recordOrder(ip);

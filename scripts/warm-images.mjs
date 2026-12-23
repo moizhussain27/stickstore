@@ -2,8 +2,7 @@
 //   • every product picture (from /shop) at 384 (cards) and 750 (cards on sharp screens, and
 //     the product page on phones)
 //   • every homepage picture at the widths phones and computers ask for
-// Ones already made cost nothing; each new one uses one of Vercel's monthly image
-// transformations (Hobby: 5,000), and stays ready for 31 days. A renamed picture is new.
+// Run it after every deploy: Hostinger starts each new version with no pictures made.
 //   npm run warm-images                      → the live site
 //   npm run warm-images -- https://other.app → another address
 const base = (process.argv[2] ?? "https://stickstore.pk").replace(/\/$/, "");
@@ -33,7 +32,7 @@ async function worker() {
       await res.arrayBuffer();
       if (!res.ok) tally.failed++;
       else {
-        const c = res.headers.get("x-vercel-cache") ?? "";
+        const c = res.headers.get("x-nextjs-cache") ?? "";
         if (c === "HIT" || c === "MISS") tally[c]++;
         else tally.other++;
       }

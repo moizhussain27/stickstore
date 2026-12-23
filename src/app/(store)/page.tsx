@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BelowFold } from "@/components/home/below-fold";
 import { BestsellerIndex } from "@/components/home/bestseller-index";
 import { BrandIntro } from "@/components/home/brand-intro";
 import { CategoryJourney, type JourneyPanel } from "@/components/home/category-journey";
@@ -101,15 +102,17 @@ export default async function HomePage() {
       <JsonLd data={storeLd} />
       <HeroScene offerLine={firstOffer ? `Buy ${firstOffer.buy} Get ${firstOffer.free} Free on eligible items` : null} />
       <RealPrints />
-      <BrandIntro />
-      <CategoryJourney panels={panels} />
-      <ShopBy tiles={shopBy} />
-      <OffersStack offers={offers} eligible={eligible} excluded={excluded} stickerOffer={stickerOffer} />
-      <FeaturedCollage products={featured.map((p) => toShowcase(p, promotions))} />
-      <BestsellerIndex products={bestsellers.map((p) => toShowcase(p, promotions))} />
-      <WhyUs codAdvance={settings.codAdvance} />
-      <Testimonials items={testimonials} screenshots={chatScreenshots} />
-      <FinalCta />
+      <BelowFold>
+        <BrandIntro />
+        <CategoryJourney panels={panels} />
+        <ShopBy tiles={shopBy} />
+        <OffersStack offers={offers} eligible={eligible} excluded={excluded} stickerOffer={stickerOffer} />
+        <FeaturedCollage products={featured.map((p) => toShowcase(p, promotions))} />
+        <BestsellerIndex products={bestsellers.map((p) => toShowcase(p, promotions))} />
+        <WhyUs codAdvance={settings.codAdvance} />
+        <Testimonials items={testimonials} screenshots={chatScreenshots} />
+        <FinalCta />
+      </BelowFold>
     </>
   );
 }
