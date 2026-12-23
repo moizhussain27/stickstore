@@ -67,7 +67,7 @@ export function Stat({ label, value, hint, tone = "default" }: { label: string; 
   );
 }
 
-const statusTone: Record<string, string> = {
+export const statusTone: Record<string, string> = {
   pending: "bg-sun/30 text-ink border-sun",
   confirmed: "bg-[#dbe7ff] text-[#1c3d8f] border-[#9db6f0]",
   processing: "bg-[#efe3ff] text-[#5a2a9c] border-[#c9a8f2]",

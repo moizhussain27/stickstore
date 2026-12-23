@@ -27,7 +27,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageHeader eyebrow="Sales" title="Orders" description="Search by order number, customer name or phone. Tap an order to see items and update its status." actions={<LinkButton href="/admin/orders/new" variant="peel">New order</LinkButton>} />
+      <PageHeader eyebrow="Sales" title="Orders" description="Search by order number, customer name or phone. Change a status right in the list, or tap an order to see its items." actions={<LinkButton href="/admin/orders/new" variant="peel">New order</LinkButton>} />
 
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         {status && <input type="hidden" name="status" value={status} />}
