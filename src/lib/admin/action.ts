@@ -21,6 +21,7 @@ export function friendlyDbError(err: PgError, fallback = "Something went wrong. 
   if (err.code === "42501" || /NOT_ADMIN|row-level security/i.test(msg)) return "Permission denied — this account is not an admin.";
   if (err.code === "PGRST202" || /could not find the function/i.test(msg))
     return "The database is missing the Phase 5 update. Run supabase/migrations/20261216000000_admin.sql in the Supabase SQL Editor.";
+  if (/ORDER_NOT_FOUND/.test(msg)) return "That order no longer exists.";
   if (/OUT_OF_STOCK/.test(msg)) return "Not enough stock to re-open this order. Increase the stock first.";
   return msg || fallback;
 }

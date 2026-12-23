@@ -112,6 +112,8 @@ export type AdminOrder = AdminOrderSummary & {
   address: string;
   postalCode: string | null;
   notes: string | null;
+  /** "manual" = typed in by the shop on the New order page. */
+  source: string;
   subtotal: number;
   discountTotal: number;
   shippingTotal: number;
@@ -280,13 +282,42 @@ export async function listOrders({ q, status, page = 1 }: { q?: string; status?:
   return { orders: data.map(mapSummary), total: count ?? 0 };
 }
 
+export type OrderChoice = { variantId: string; name: string; variant: string | null; price: number | null };
+
+/** Everything on sale, one row per size/type, for the New order page. */
+export async function listOrderChoices(): Promise<OrderChoice[]> {
+  const supabase = await db();
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, base_price, variants:product_variants ( id, name, price, sort_order, is_active )")
+      .eq("is_active", true)
+      .order("name")
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  return rows.flatMap((p) => {
+    const active = (p.variants ?? []).filter((v: Row) => v.is_active).sort((a: Row, b: Row) => a.sort_order - b.sort_order);
+    return active.map((v: Row) => ({
+      variantId: v.id as string,
+      name: p.name as string,
+      variant: active.length > 1 ? (v.name as string) : null,
+      price: num(v.price ?? p.base_price),
+    }));
+  });
+}
+
 export async function getOrder(id: string): Promise<AdminOrder | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await db();
   const { data: o, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, status, payment_method, customer_name, phone, whatsapp, email, address, city, postal_code, notes,
+      `id, order_number, status, payment_method, customer_name, phone, whatsapp, email, address, city, postal_code, notes, source,
        subtotal, discount_total, shipping_total, total, created_at, updated_at,
        order_items ( id, product_id, product_name, variant_name, promo_group, unit_price, quantity, free_quantity, line_total, customization )`,
     )
@@ -301,6 +332,7 @@ export async function getOrder(id: string): Promise<AdminOrder | null> {
     address: o.address,
     postalCode: o.postal_code,
     notes: o.notes,
+    source: o.source,
     subtotal: Number(o.subtotal),
     discountTotal: Number(o.discount_total),
     shippingTotal: Number(o.shipping_total),

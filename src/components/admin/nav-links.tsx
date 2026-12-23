@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgePercent, ExternalLink, FolderTree, LayoutDashboard, Package, Receipt, Settings, Tags } from "lucide-react";
+import { BadgePercent, ExternalLink, FolderTree, LayoutDashboard, Package, Receipt, Settings, Smartphone, Tags } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ const nav = [
   { href: "/admin/collections", label: "Themes", icon: Tags },
   { href: "/admin/promotions", label: "Offers", icon: BadgePercent },
   { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/app", label: "Phone app", icon: Smartphone },
 ];
 
 /** Static list (prerendered shell / Suspense fallback). */

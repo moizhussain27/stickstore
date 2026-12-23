@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { paymentLabel } from "@/lib/payment";
 import { siteConfig } from "@/config/site";
+import { sendPush } from "./push";
 
 type NewOrder = { orderId: string; orderNumber: string; total: number; paymentMethod: string };
 
@@ -10,12 +11,32 @@ function hostFor(user: string) {
   return process.env.SMTP_HOST || (/@gmail\.com$/i.test(user) ? "smtp.gmail.com" : "smtp.hostinger.com");
 }
 
+const rupees = (n: number) => `Rs ${Math.round(n).toLocaleString("en-PK")}`;
+
+/** Tells the shop about a new order: a notification on the admin app, and an email. Never throws. */
+export async function notifyNewOrder(order: NewOrder) {
+  await Promise.all([emailNewOrder(order), pushNewOrder(order)]);
+}
+
+async function pushNewOrder({ orderId, orderNumber, total, paymentMethod }: NewOrder) {
+  try {
+    await sendPush({
+      title: `New order ${orderNumber}`,
+      body: `${rupees(total)}, ${paymentLabel(paymentMethod)}`,
+      url: `/admin/orders/${orderId}`,
+      tag: orderNumber,
+    });
+  } catch (err) {
+    console.error("[order push] failed:", orderNumber, err instanceof Error ? err.message : err);
+  }
+}
+
 /**
  * Emails the shop owner that an order came in. Only the order number, total and payment method are
  * sent; customer details stay in the admin panel. Never throws: a mail problem must not touch the order.
  * Does nothing until SMTP_USER and SMTP_PASS are set.
  */
-export async function notifyNewOrder({ orderId, orderNumber, total, paymentMethod }: NewOrder) {
+async function emailNewOrder({ orderId, orderNumber, total, paymentMethod }: NewOrder) {
   const user = process.env.SMTP_USER?.trim();
   const rawPass = process.env.SMTP_PASS?.trim();
   // Google shows app passwords in groups of four; the spaces are not part of the password.
@@ -25,7 +46,7 @@ export async function notifyNewOrder({ orderId, orderNumber, total, paymentMetho
     return;
   }
 
-  const amount = `Rs ${Math.round(total).toLocaleString("en-PK")}`;
+  const amount = rupees(total);
   const port = Number(process.env.SMTP_PORT) || 465;
   try {
     const transport = nodemailer.createTransport({

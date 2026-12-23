@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=15552000" },
         ],
       },
+      // Phones must always get the newest version of the admin app's helper.
+      { source: "/admin-sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];
   },
   // Admin product-image uploads go through a server action, one file per request (max 5 MB each).

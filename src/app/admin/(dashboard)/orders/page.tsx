@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrdersTable } from "@/components/admin/orders-table";
-import { Card, EmptyState, Input, PageHeader, adminButton } from "@/components/admin/ui";
+import { Card, EmptyState, Input, LinkButton, PageHeader, adminButton } from "@/components/admin/ui";
 import { listOrders, ORDER_STATUSES, ORDERS_PAGE_SIZE } from "@/lib/admin/queries";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageHeader eyebrow="Sales" title="Orders" description="Search by order number, customer name or phone. Tap an order to see items and update its status." />
+      <PageHeader eyebrow="Sales" title="Orders" description="Search by order number, customer name or phone. Tap an order to see items and update its status." actions={<LinkButton href="/admin/orders/new" variant="peel">New order</LinkButton>} />
 
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         {status && <input type="hidden" name="status" value={status} />}

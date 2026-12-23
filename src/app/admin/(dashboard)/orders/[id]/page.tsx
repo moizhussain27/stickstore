@@ -2,6 +2,8 @@ import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { deleteOrder } from "@/app/admin/actions/orders";
+import { ActionForm, SubmitButton } from "@/components/admin/form";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 import { Card, PageHeader, Pill, StatusBadge, adminButton } from "@/components/admin/ui";
 import { getOrder } from "@/lib/admin/queries";
@@ -45,6 +47,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} /> {paymentLabel(order.paymentMethod)} · {formatPrice(order.total)}
+            {order.source === "manual" && <Pill>Added by hand</Pill>}
             {isBank && order.status === "pending" && <Pill tone="peel">Check your bank before printing</Pill>}
           </span>
         }
@@ -157,6 +160,14 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 </dd>
               </div>
             </dl>
+          </Card>
+
+          <Card title="Delete order" description="For test or fake orders. It can't be brought back. For a real order that didn't go ahead, use the status Cancelled.">
+            <ActionForm action={deleteOrder.bind(null, order.id)} confirm={`Delete ${order.orderNumber} for good? This can't be undone.`}>
+              <SubmitButton variant="danger" pendingLabel="Deleting…">
+                Delete order
+              </SubmitButton>
+            </ActionForm>
           </Card>
         </div>
       </div>

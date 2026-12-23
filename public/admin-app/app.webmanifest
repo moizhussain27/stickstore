@@ -1,0 +1,16 @@
+{
+  "id": "/admin",
+  "name": "Stickstore Admin",
+  "short_name": "Stickstore",
+  "description": "Orders and products for the Stickstore team.",
+  "start_url": "/admin/orders",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#f6f5f0",
+  "theme_color": "#111111",
+  "icons": [
+    { "src": "/admin-app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

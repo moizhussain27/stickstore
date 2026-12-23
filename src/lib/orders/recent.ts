@@ -28,6 +28,8 @@ export async function getRecentOrders(): Promise<RecentOrder[]> {
     .from("orders")
     .select("customer_name, city, created_at, order_items ( product_name, product:products ( slug, is_active ) )")
     .in("status", ["confirmed", "processing", "shipped", "delivered"])
+    // Orders typed in by the shop: those customers never saw the notice at checkout.
+    .eq("source", "website")
     .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(30);
