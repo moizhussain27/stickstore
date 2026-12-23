@@ -1,7 +1,8 @@
 import { revalidateTag } from "next/cache";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { validateCartOnServer } from "@/lib/cart/server";
 import { CATALOG_TAG } from "@/lib/catalog/queries";
+import { notifyNewOrder } from "@/lib/orders/notify";
 import { RECENT_ORDERS_TAG } from "@/lib/orders/recent";
 import { clientIp, recordOrder, tooManyOrders } from "@/lib/checkout/rate-limit";
 import { createOrderPayloadSchema } from "@/lib/checkout/schema";
@@ -163,6 +164,8 @@ export async function POST(request: Request) {
     // Fresh entry for the storefront's real "recent orders" feed.
     revalidateTag(RECENT_ORDERS_TAG, { expire: 0 });
     await recordOrder(ip);
+    // Email the shop once the customer has their confirmation, so a slow mail server never holds them up.
+    after(() => notifyNewOrder({ orderId, orderNumber, total: evaluation.totals.finalTotal, paymentMethod }));
 
     const token = signOrderToken(orderNumber);
     const redirectUrl = `/order/${encodeURIComponent(orderNumber)}?t=${encodeURIComponent(token)}`;
