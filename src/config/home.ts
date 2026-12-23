@@ -35,7 +35,13 @@ export const categoryArt: Record<
     extraImages: ["/images/stickers/naruto-laminated-sticker-sheet/sheet.webp", "/images/stickers/doraemon-laminated-sticker-sheet/bottle.webp"],
     formatsLabel: "Sheets",
   },
-  "name-slips": { headline: "Your name on every book.", formatsLabel: "Designs" },
+  "name-slips": {
+    headline: "Your name on every book.",
+    description: "17 slips on a sheet for Rs 200, or any 5 sheets for Rs 900.",
+    image: "/images/name-slips/naruto/copies.webp",
+    extraImages: ["/images/name-slips/cartoon-and-superheroes/sheet.webp", "/images/name-slips/one-piece/close.webp"],
+    formatsLabel: "Designs",
+  },
 };
 
 /** Reasons to buy — every point reflects how the store actually works today. */

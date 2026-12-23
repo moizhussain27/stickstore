@@ -12,7 +12,7 @@ export async function generateStaticParams() {
   return collections.length ? collections.map((c) => ({ slug: c.slug })) : [{ slug: "anime" }];
 }
 
-const KINDS: Record<string, string> = { posters: "Posters", "keychains-pvc-cards": "Keychains", "sticker-packs": "Stickers", "coloring-books": "Coloring Books" };
+const KINDS: Record<string, string> = { posters: "Posters", "keychains-pvc-cards": "Keychains", "sticker-packs": "Stickers", "name-slips": "Name Slips", "coloring-books": "Coloring Books" };
 /** "Posters, Keychains & Stickers": only what this theme really has. */
 function kindsOf(products: { categorySlug: string }[]) {
   const kinds = Object.entries(KINDS).filter(([slug]) => products.some((p) => p.categorySlug === slug)).map(([, name]) => name);

@@ -31,6 +31,9 @@ export const productExtras: Record<string, ProductExtras> = {
     // Longest side, measured on the A4 print sheets.
     size: "most stickers are about 7 to 14 cm long",
   },
+  "name-slips": {
+    size: "each slip is 8.2 × 3.9 cm, 17 on an A4 sheet",
+  },
   "coloring-books": {
     video: { name: "coloring-book-quality", label: "Flipping through the pages of our coloring books, then the covers" },
     size: "A5, 14.8 × 21 cm",

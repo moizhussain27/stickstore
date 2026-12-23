@@ -10,7 +10,7 @@ import { DeliveryRulesList, type DeliveryRules } from "@/components/cart/order-r
 import { Button } from "@/components/ui/button";
 import { PRINT_SIZES, isSizeOption } from "@/lib/catalog/sizes";
 import { PRINT_SHAPES } from "@/lib/studio/config";
-import { offerGroupFor, offerGroupLabel, offerLabelForCount, splitMixAndMatch, variantImage, variantSize } from "@/lib/promotions/engine";
+import { SLIP_GROUP, SLIP_SET, SLIP_SET_PRICE, offerGroupFor, offerGroupLabel, offerLabelForCount, splitMixAndMatch, variantImage, variantSize } from "@/lib/promotions/engine";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn, formatPrice, oldPrice } from "@/lib/utils";
 import type { Product, Promotion } from "@/types/catalog";
@@ -326,6 +326,17 @@ export function ProductDetail({
           </p>
         )}
 
+        {product.promoGroup === SLIP_GROUP && (
+          <p className="mt-4 rounded-2xl bg-sun px-4 py-3 text-sm text-ink" aria-live="polite">
+            <strong className="font-display font-black">
+              Any {SLIP_SET} sheets for {formatPrice(SLIP_SET * SLIP_SET_PRICE)}.
+            </strong>{" "}
+            {inBag + quantity >= SLIP_SET
+              ? `With ${inBag + quantity} sheets you pay ${formatPrice(SLIP_SET_PRICE)} each.`
+              : `Mix any designs. ${SLIP_SET - inBag - quantity} more to go.`}
+          </p>
+        )}
+
         {/* Quantity selector + live offer confirmation */}
         <div className="mt-6">
           <span className="label mb-2.5 block text-ink-soft">Quantity</span>
@@ -428,36 +439,38 @@ export function ProductDetail({
           </Link>
         )}
 
-        {/* Applicable Offers Card */}
-        <div className="mt-7 rounded-2xl border-2 border-ink bg-card p-5 shadow-sticker-sm">
-          <div className="flex items-center gap-2">
-            <Gift className="size-4 text-peel" strokeWidth={2.4} />
-            <h2 className="font-display text-sm font-extrabold uppercase tracking-wide">
-              {eligiblePromos.length > 0 ? "Applicable Offers" : "Bundle Pricing"}
-            </h2>
-          </div>
+        {/* Applicable Offers Card. Name slips have their own offer line above. */}
+        {product.promoGroup !== SLIP_GROUP && (
+          <div className="mt-7 rounded-2xl border-2 border-ink bg-card p-5 shadow-sticker-sm">
+            <div className="flex items-center gap-2">
+              <Gift className="size-4 text-peel" strokeWidth={2.4} />
+              <h2 className="font-display text-sm font-extrabold uppercase tracking-wide">
+                {eligiblePromos.length > 0 ? "Applicable Offers" : "Bundle Pricing"}
+              </h2>
+            </div>
 
-          {eligiblePromos.length > 0 ? (
-            <>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-3">
-                {eligiblePromos.map((pr) => (
-                  <li key={pr.id} className="rounded-xl border border-line bg-paper px-3 py-2.5 text-center">
-                    <p className="font-display text-sm font-black text-ink">Buy {pr.buyQuantity}</p>
-                    <p className="font-display text-xs font-bold text-peel">Get {pr.freeQuantity} Free</p>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                <strong>Mix &amp; match</strong> any {offerLabel} — pick different designs and the cheapest ones are free. Free
-                items always match the same product type{selectedSize ? " and size" : ""} and are validated automatically at checkout.
+            {eligiblePromos.length > 0 ? (
+              <>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+                  {eligiblePromos.map((pr) => (
+                    <li key={pr.id} className="rounded-xl border border-line bg-paper px-3 py-2.5 text-center">
+                      <p className="font-display text-sm font-black text-ink">Buy {pr.buyQuantity}</p>
+                      <p className="font-display text-xs font-bold text-peel">Get {pr.freeQuantity} Free</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+                  <strong>Mix &amp; match</strong> any {offerLabel} — pick different designs and the cheapest ones are free. Free
+                  items always match the same product type{selectedSize ? " and size" : ""} and are validated automatically at checkout.
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+                This item is a value bundle / excluded category and does not combine with Buy 1 Get 1, Buy 10 Get 20, or Buy 20 Get 45 offers.
               </p>
-            </>
-          ) : (
-            <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-              This item is a value bundle / excluded category and does not combine with Buy 1 Get 1, Buy 10 Get 20, or Buy 20 Get 45 offers.
-            </p>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Description & Custom Note */}
         {product.description && (

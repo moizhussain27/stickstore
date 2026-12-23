@@ -25,7 +25,15 @@ export const mainNav = [
   { label: "Shop By", href: "/#shop-by" },
   { label: "Posters", href: "/category/posters" },
   { label: "Keychains", href: "/category/keychains-pvc-cards" },
-  { label: "Stickers", href: "/category/sticker-packs" },
+  {
+    label: "Stickers",
+    href: "/category/sticker-packs",
+    // Opens under Stickers, once the category has products.
+    children: [
+      { label: "Laminated Stickers", href: "/category/sticker-packs" },
+      { label: "Name Slips", href: "/category/name-slips" },
+    ],
+  },
   // One product holds every book, so its own page opens right away.
   { label: "Coloring Books", href: "/product/coloring-book-pack" },
   { label: "Customized", href: "/customized" },

@@ -2,7 +2,7 @@ import { CalendarClock, Check, Landmark, Truck } from "lucide-react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { FREE_BOX_NOTE, FREE_WITH_BOOKS } from "@/lib/catalog/coloring-books";
-import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, type CartEvaluation } from "@/lib/promotions/engine";
+import { BOOK_SET, BOOK_SET_PRICE, COLORING_GROUP, SLIP_GROUP, SLIP_SET, SLIP_SET_PRICE, type CartEvaluation } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 
 export type DeliveryRules = Pick<
@@ -148,6 +148,31 @@ export function BooksNotice({ evaluation, onNavigate, className }: { evaluation:
           {cheaper && <>, with every book at {formatPrice(BOOK_SET_PRICE)}</>}. {FREE_BOX_NOTE}{" "}
           <Link href={`/product/${books[0].productSlug}`} onClick={onNavigate} className="font-bold underline underline-offset-2">
             Pick more books
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** For a bag with name slips: how many more sheets bring the price of a set, or that it's reached. */
+export function SlipsNotice({ evaluation, onNavigate, className }: { evaluation: CartEvaluation | null; onNavigate?: () => void; className?: string }) {
+  const sheets = (evaluation?.items ?? []).filter((i) => i.promoGroup === SLIP_GROUP).reduce((n, i) => n + i.totalQuantity, 0);
+  if (sheets === 0) return null;
+  const more = SLIP_SET - sheets;
+  return (
+    <p role="status" className={cn("rounded-2xl bg-sun p-3.5 text-xs font-medium text-ink", className)}>
+      {more <= 0 ? (
+        <strong>Name slip sheets are {formatPrice(SLIP_SET_PRICE)} each in this order.</strong>
+      ) : (
+        <>
+          Add {more} more name slip {more === 1 ? "sheet" : "sheets"}, any design, and get{" "}
+          <strong>
+            {SLIP_SET} for {formatPrice(SLIP_SET * SLIP_SET_PRICE)}
+          </strong>
+          .{" "}
+          <Link href="/category/name-slips" onClick={onNavigate} className="font-bold underline underline-offset-2">
+            Pick more sheets
           </Link>
         </>
       )}

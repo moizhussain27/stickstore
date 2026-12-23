@@ -17,7 +17,13 @@ export type ThemeNavItem = NavLink & { children: NavLink[] };
 
 const SHOP_BY_HREF = "/#shop-by";
 
-export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
+/** A menu link's submenu: only categories that have products, and none at all when a single link is left. */
+function submenu(item: (typeof mainNav)[number], stocked: string[]) {
+  const links = "children" in item ? item.children.filter((c) => stocked.includes(c.href)) : [];
+  return links.length > 1 ? links : [];
+}
+
+export function Header({ themes = [], stocked = [] }: { themes?: ThemeNavItem[]; stocked?: string[] }) {
   const pathname = usePathname();
   const { totalCount: bagCount, openDrawer } = useCart();
   // The saved bag only exists in the browser: show its count once this header has hydrated.
@@ -48,16 +54,44 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
           <Logo />
 
           <nav aria-label="Main" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
+            <ul className="flex items-center xl:gap-1">
               {mainNav.map((item) => {
                 const isShopBy = item.href === SHOP_BY_HREF && themes.length > 0;
+                const links = submenu(item, stocked);
                 const active = isShopBy
                   ? pathname.startsWith("/collections/")
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`) || links.some((l) => pathname === l.href);
                 const pill = cn(
-                  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card xl:px-3.5",
+                  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 font-display text-[0.82rem] font-bold tracking-tight transition-colors hover:bg-ink hover:text-card xl:px-3.5",
                   active && "bg-ink text-card",
                 );
+                if (links.length > 0) {
+                  return (
+                    <li key={item.href} className="group/sub relative">
+                      <Link href={item.href} aria-haspopup="true" className={cn(pill, "group-hover/sub:bg-ink group-hover/sub:text-card")}>
+                        {item.label}
+                        <ChevronDown className="size-3.5 transition-transform group-hover/sub:rotate-180" aria-hidden />
+                      </Link>
+                      <div className="invisible absolute left-0 top-full z-50 w-max pt-3 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/sub:visible group-focus-within/sub:opacity-100 group-hover/sub:visible group-hover/sub:opacity-100">
+                        <ul className="min-w-52 rounded-2xl border-2 border-ink bg-card p-2 shadow-sticker">
+                          {links.map((l) => (
+                            <li key={l.href}>
+                              <Link
+                                href={l.href}
+                                className={cn(
+                                  "block rounded-xl px-4 py-3 font-display text-base font-extrabold tracking-tight transition-colors hover:bg-ink hover:text-card",
+                                  pathname === l.href && "text-peel",
+                                )}
+                              >
+                                {l.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </li>
+                  );
+                }
                 if (!isShopBy) {
                   return (
                     <li key={item.href}>
@@ -183,6 +217,21 @@ export function Header({ themes = [] }: { themes?: ThemeNavItem[] }) {
                         {item.label}
                         <span className="label text-card/45">0{i + 1}</span>
                       </Link>
+                      {submenu(item, stocked).length > 0 && (
+                        <ul className="flex flex-wrap gap-2 border-b border-card/15 py-3">
+                          {submenu(item, stocked).map((l) => (
+                            <li key={l.href}>
+                              <Link
+                                href={l.href}
+                                onClick={() => setMenuOpenPath(null)}
+                                className="inline-flex rounded-full border border-card/25 px-3.5 py-2 text-sm font-semibold text-card/85 hover:border-peel hover:bg-peel hover:text-card"
+                              >
+                                {l.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </m.li>
                   ))}
                   <li>

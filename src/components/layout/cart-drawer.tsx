@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
-import { BooksNotice, FreeDeliveryProgress, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { BooksNotice, FreeDeliveryProgress, MinimumOrderNotice, PriceWithWas, SlipsNotice } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -330,6 +330,7 @@ export function CartDrawer() {
                   <MinimumOrderNotice evaluation={evaluation} className="mt-3" />
                   <FreeDeliveryProgress evaluation={evaluation} className="mt-3" />
                   <BooksNotice evaluation={evaluation} onNavigate={closeDrawer} className="mt-3" />
+                  <SlipsNotice evaluation={evaluation} onNavigate={closeDrawer} className="mt-3" />
 
                   <div className="mt-4 grid gap-2">
                     {evaluation && evaluation.minOrder.missing > 0 ? (

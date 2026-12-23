@@ -1,6 +1,7 @@
 import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
-import { variantImage } from "@/lib/promotions/engine";
+import { SLIP_GROUP, SLIP_SET, SLIP_SET_PRICE, variantImage } from "@/lib/promotions/engine";
+import { formatPrice } from "@/lib/utils";
 import type { Collection, Product, ProductImage, ProductVariant, Promotion } from "@/types/catalog";
 
 /** What a product card needs, and nothing else: a listing sends hundreds of these to the phone. */
@@ -63,7 +64,7 @@ export function toCards(products: Product[], promotions: Promotion[], collection
       isBestseller: p.isBestseller,
       images: images.map((i) => ({ url: i.url, alt: i.alt })),
       variants: variants.map((v) => ({ id: v.id, name: v.name, options: v.options, price: v.price, trackStock: v.trackStock, stock: v.stock })),
-      offerLabel: offerLabelFor(p.id, promotions),
+      offerLabel: p.promoGroup === SLIP_GROUP ? `Any ${SLIP_SET} for ${formatPrice(SLIP_SET * SLIP_SET_PRICE)}` : offerLabelFor(p.id, promotions),
       themes: [...(mains.get(p.id) ?? [])],
       search: [
         p.tagline ?? "",

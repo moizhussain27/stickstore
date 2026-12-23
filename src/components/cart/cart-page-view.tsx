@@ -14,11 +14,11 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { BagThumb, DesignLines } from "@/components/cart/bag-item-bits";
-import { offerLabelForCount } from "@/lib/promotions/engine";
+import { SLIP_GROUP, SLIP_SET, SLIP_SET_PRICE, offerLabelForCount } from "@/lib/promotions/engine";
 import { itemPayable } from "@/lib/cart/allocate";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-context";
-import { BooksNotice, DeliveryRulesList, FreeDeliveryProgress, MinimumOrderNotice, PriceWithWas } from "@/components/cart/order-rules";
+import { BooksNotice, DeliveryRulesList, FreeDeliveryProgress, MinimumOrderNotice, PriceWithWas, SlipsNotice } from "@/components/cart/order-rules";
 import { FillTheRest } from "@/components/cart/fill-the-rest";
 import { TopUp } from "@/components/cart/top-up";
 import { posterZoom } from "@/lib/catalog/mockup";
@@ -200,7 +200,7 @@ export function CartPageView() {
                                 </span>
                               ) : (
                                 <span className="rounded-full bg-paper-deep px-2.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wider text-ink-soft">
-                                  Not part of offers
+                                  {line.promoGroup === SLIP_GROUP ? `Any ${SLIP_SET} for ${formatPrice(SLIP_SET * SLIP_SET_PRICE)}` : "Not part of offers"}
                                 </span>
                               ))}
                           </div>
@@ -399,6 +399,7 @@ export function CartPageView() {
           <MinimumOrderNotice evaluation={evaluation} className="mt-5" />
           <FreeDeliveryProgress evaluation={evaluation} className="mt-5" />
           <BooksNotice evaluation={evaluation} className="mt-5" />
+          <SlipsNotice evaluation={evaluation} className="mt-5" />
           <TopUp className="mt-3" />
 
           {/* Issues blocking checkout */}

@@ -23,6 +23,10 @@ export function categoryFormats(products: Product[]): FormatChip[] {
       .slice(0, MAX_NAMED)
       .map((p) => ({ label: p.name.replace(/\s*Laminated Sticker Sheet\s*/i, " ").trim(), href: `/product/${p.slug}` }));
 
+  // Name slips go by the design ("Naruto"): their sheets have no options to sum up.
+  if (products[0].categorySlug === "name-slips")
+    return products.slice(0, MAX_NAMED).map((p) => ({ label: p.name.replace(/\s*Name Slips\s*/i, " ").trim(), href: `/product/${p.slug}` }));
+
   // A big category is summed up by its options ("A4", "With chain"), not by naming every design.
   if (products.length > MAX_NAMED) {
     const href = `/category/${products[0].categorySlug}`;
