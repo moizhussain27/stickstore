@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PixelProductView } from "@/components/analytics/meta-pixel";
 import { ProductRail } from "@/components/home/product-rail";
 import { BookPicker } from "@/components/product/book-picker";
 import { ProductDetail } from "@/components/product/product-detail";
@@ -8,6 +9,7 @@ import { StickerSheet } from "@/components/product/sticker-sheet";
 import { isColoringBooks } from "@/lib/catalog/coloring-books";
 import { isStickerSheet } from "@/lib/catalog/stickers";
 import { JsonLd, breadcrumbLd, productLd } from "@/lib/seo";
+import { fromPrice } from "@/lib/utils";
 import { RecentOrderToast } from "@/components/product/recent-order-toast";
 import { getActivePromotions, getCollections, getProductBySlug, getProducts, getStoreSettings, isListed } from "@/lib/catalog/queries";
 
@@ -56,6 +58,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   return (
     <>
       <JsonLd data={productLd(product)} />
+      <PixelProductView productId={product.id} name={product.name} price={fromPrice(product.basePrice, product.variants)} />
       <JsonLd
         data={breadcrumbLd([
           { name: "Home", path: "/" },

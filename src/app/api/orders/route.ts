@@ -172,7 +172,17 @@ export async function POST(request: Request) {
     const redirectUrl = `/order/${encodeURIComponent(orderNumber)}?t=${encodeURIComponent(token)}`;
 
     return NextResponse.json(
-      { orderId, orderNumber, token, redirectUrl },
+      {
+        orderId,
+        orderNumber,
+        token,
+        redirectUrl,
+        // For the ad report: the products' price after offers, without delivery.
+        purchase: {
+          value: evaluation.totals.payableSubtotal,
+          items: evaluation.items.map((l) => ({ id: l.productId, quantity: l.totalQuantity })),
+        },
+      },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {

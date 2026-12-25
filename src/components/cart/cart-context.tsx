@@ -10,8 +10,10 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { siteConfig } from "@/config/site";
 import type { FillLine, FillOffer } from "@/lib/cart/fill-bag";
 import type { StickerLine } from "@/lib/catalog/stickers";
+import { pixelProducts, trackPixel } from "@/lib/meta-pixel";
 import type { CartEvaluation as EngineEvaluation } from "@/lib/promotions/engine";
 
 type CartEvaluation = EngineEvaluation & { fill?: FillOffer[]; topUp?: StickerLine[] };
@@ -92,6 +94,13 @@ function mergeItem(bag: CartItem[], incoming: Omit<CartItem, "key">, key: string
   return bag.some((i) => i.key === key)
     ? bag.map((i) => (i.key === key ? { ...i, quantity: Math.min(500, i.quantity + incoming.quantity) } : i))
     : [...bag, { ...incoming, key, quantity: Math.min(500, Math.max(1, incoming.quantity)) }];
+}
+
+/** Tells Meta what went into the bag. */
+function trackAdded(lines: Pick<CartItem, "productId" | "unitPrice" | "quantity">[]) {
+  const priced = lines.every((l) => l.unitPrice !== null);
+  const value = priced ? lines.reduce((sum, l) => sum + (l.unitPrice ?? 0) * l.quantity, 0) : null;
+  trackPixel("AddToCart", pixelProducts(lines.map((l) => ({ id: l.productId, quantity: l.quantity })), value, siteConfig.currency));
 }
 
 type CartContextValue = {
@@ -183,6 +192,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const base = incoming.variantId || incoming.productId;
     const key = incoming.design ? `${base}::${incoming.design.id}` : base;
     writeStorage(mergeItem(readStorage(), incoming, key));
+    trackAdded([incoming]);
     if (!opts?.quiet) setDrawerOpen(true);
   }, []);
 
@@ -199,6 +209,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const before = readStorage();
       const after = lines.reduce((bag, l) => mergeItem(bag, l, l.variantId), before);
       writeStorage(after);
+      trackAdded(lines);
       setFilled({ before, after, count: lines.reduce((n, l) => n + l.quantity, 0) });
       return true;
     } catch {

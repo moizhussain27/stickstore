@@ -1,12 +1,19 @@
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 /** Site-wide STICKSTORE configuration. Contact/social/currency read from env so they change without code edits. */
 export const siteConfig = {
   name: "STICKSTORE",
   shortName: "STICKSTORE",
   description:
     "Custom posters, keychains, PVC cards, sticker packs, and coloring books by STICKSTORE. Printed in Karachi, Cash on Delivery across Pakistan.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: siteUrl,
   currency: process.env.NEXT_PUBLIC_CURRENCY_CODE ?? "PKR",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-PK",
+  /**
+   * Meta (Facebook/Instagram) Pixel ID, for ads. Not a secret: every visitor's browser gets it.
+   * Only the real store counts visits, so previews and test copies don't mix into the ad reports.
+   */
+  metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID || (siteUrl === "https://stickstore.pk" ? "1815707182836666" : ""),
   contact: {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
     phone: process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "",

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Banknote, Check, Landmark, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { useCart } from "@/components/cart/cart-context";
 import { BooksNotice, MinimumOrderNotice, SlipsNotice, bankRule, codRule } from "@/components/cart/order-rules";
@@ -17,6 +17,7 @@ import {
   type CheckoutCustomer,
   type CheckoutCustomerInput,
 } from "@/lib/checkout/schema";
+import { pixelProducts, trackPixel } from "@/lib/meta-pixel";
 import type { PaymentMethod } from "@/lib/promotions/engine";
 import { cn, formatPrice } from "@/lib/utils";
 import { waLink } from "@/lib/whatsapp";
@@ -61,6 +62,22 @@ export function CheckoutView() {
   // Next keeps this page in memory after the customer leaves it. Forget the finished order then,
   // or their next checkout would be stuck on "Order placed!".
   useLayoutEffect(() => () => setPlacedUrl(null), []);
+
+  // Tells Meta a checkout was started: once per visit, when the bag has its real prices.
+  const checkoutTracked = useRef(false);
+  useEffect(() => () => void (checkoutTracked.current = false), []);
+  useEffect(() => {
+    if (checkoutTracked.current || !evaluation || isValidating || evaluation.hasUnpricedItems) return;
+    checkoutTracked.current = true;
+    trackPixel(
+      "InitiateCheckout",
+      pixelProducts(
+        evaluation.items.map((i) => ({ id: i.productId, quantity: i.totalQuantity })),
+        evaluation.totals.payableSubtotal,
+        siteConfig.currency,
+      ),
+    );
+  }, [evaluation, isValidating]);
 
   if (placedUrl) {
     return (
@@ -128,6 +145,8 @@ export function CheckoutView() {
         if (res.status === 409 || res.status === 422) revalidate();
         return;
       }
+      // Before leaving: the order page's own address is private, so nothing is sent from there.
+      trackPixel("Purchase", pixelProducts(data.purchase.items, data.purchase.value, siteConfig.currency), data.orderNumber);
       setPlacedUrl(data.redirectUrl);
       clearCart();
       router.push(data.redirectUrl);

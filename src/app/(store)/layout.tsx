@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { CartProvider } from "@/components/cart/cart-context";
 import { Footer } from "@/components/layout/footer";
 import { Header, type ThemeNavItem } from "@/components/layout/header";
@@ -7,11 +8,17 @@ import { OfferPopup } from "@/components/layout/offer-popup";
 import { WhatsAppButton } from "@/components/layout/whatsapp-button";
 import { getCategories, getCollections } from "@/lib/catalog/queries";
 import { getWelcomeOffer } from "@/lib/catalog/welcome-offer";
+import { siteConfig } from "@/config/site";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const offer = await getWelcomeOffer();
   return (
     <CartProvider>
+      {siteConfig.metaPixelId && (
+        <Suspense fallback={null}>
+          <MetaPixel id={siteConfig.metaPixelId} />
+        </Suspense>
+      )}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-card"

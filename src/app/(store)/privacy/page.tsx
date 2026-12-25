@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PolicyPage } from "@/components/policy/policy-page";
+import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -57,6 +58,21 @@ export default function PrivacyPage() {
             </p>
           ),
         },
+        ...(siteConfig.metaPixelId
+          ? [
+              {
+                title: "Facebook and Instagram ads",
+                body: (
+                  <>
+                    <p>
+                      We use the Meta Pixel to see which of our ads bring orders. It tells Meta which pages and products you open, what you add to your bag, and the products and price when you order. It uses cookies, and Meta may link this to your Facebook or Instagram account.
+                    </p>
+                    <p>We don&apos;t send Meta your name, phone number or address.</p>
+                  </>
+                ),
+              },
+            ]
+          : []),
         {
           title: "Who helps us run the store",
           body: <p>The website runs on Hostinger and orders are stored with Supabase. Chats and photos you send us go through WhatsApp.</p>,

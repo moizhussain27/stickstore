@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   title: "Order Confirmation",
   description: "Your STICKSTORE order confirmation.",
   robots: { index: false, follow: false },
+  // This address opens the customer's details, so the next page isn't told what it was.
+  referrer: "origin",
 };
 
 type OrderItemRow = {
