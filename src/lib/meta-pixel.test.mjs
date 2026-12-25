@@ -37,6 +37,7 @@ test("Meta's own automatic tracking is off before the Pixel starts", async () =>
   const px = await open("/");
   px.startPixel(ID);
   assert.equal(window.fbq.disablePushState, true);
+  assert.equal(window.fbq.allowDuplicatePageViews, true);
   load();
   assert.deepEqual(sent.map((s) => s.args), [["set", "autoConfig", false, ID], ["init", ID]]);
 });

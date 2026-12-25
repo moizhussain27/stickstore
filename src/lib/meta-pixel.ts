@@ -17,6 +17,7 @@ type Fbq = {
   version: string;
   queue: unknown[][];
   disablePushState: boolean;
+  allowDuplicatePageViews: boolean;
 };
 type PixelWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 
@@ -47,6 +48,8 @@ export function startPixel(id: string) {
   Object.assign(fbq, { push: fbq, loaded: true, version: "2.0", queue: [] });
   // By itself the script reports every address change (order pages too), button texts and page details.
   fbq.disablePushState = true;
+  // Without this it only counts the first page of a visit, as moving around the store never reloads it.
+  fbq.allowDuplicatePageViews = true;
   fbq("set", "autoConfig", false, id);
   fbq("init", id);
   const w = window as PixelWindow;
