@@ -21,7 +21,7 @@ export default function ContactPage() {
           <p className="label mb-3 text-peel">Contact</p>
           <h1 className="text-[clamp(2.3rem,5vw,4rem)] font-black">Let&apos;s print something great.</h1>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
-            Questions about custom poster photos, keychain finishes, offer rules, or an existing Cash on Delivery order? Drop us a message and we&apos;ll get right back to you.
+            Questions about custom poster photos, keychain options, offer rules, or an existing Cash on Delivery order? Drop us a message and we&apos;ll get right back to you.
           </p>
 
           <div className="mt-8 space-y-3">

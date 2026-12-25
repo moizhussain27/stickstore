@@ -10,7 +10,7 @@ const titleCase = (s: string) => s.replace(/\b(?!(?:of|and|or)\b)([a-z])/g, (m) 
 /**
  * Derives the short "formats" a category offers, straight from catalogue data:
  *  - several products  → their names minus the words they share ("Custom A4 Poster" → "A4")
- *  - a single product  → its distinct option values ("With chain", "Laminated"), else variant names
+ *  - a single product  → its distinct option values ("With chain", "Without chain"), else variant names
  * so new products added by the admin show up on the homepage without code changes.
  */
 export function categoryFormats(products: Product[]): FormatChip[] {
@@ -52,7 +52,7 @@ export function categoryFormats(products: Product[]): FormatChip[] {
 
   const [product] = products;
   const href = `/product/${product.slug}`;
-  // Grouped by option (all Chain values, then all Finish values) to read naturally.
+  // Grouped by option (all values of one, then all of the next) to read naturally.
   const keys = [...new Set(product.variants.flatMap((v) => Object.keys(v.options)))];
   const optionValues = keys.flatMap((k) => [...new Set(product.variants.map((v) => v.options[k]).filter(Boolean))]);
   const labels = optionValues.length ? optionValues : product.variants.map((v) => v.name);

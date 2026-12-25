@@ -45,7 +45,7 @@ export type SideDesign = {
 export type DesignState = {
   categoryId: string;
   productSlug: string;
-  /** Selected variant options, e.g. { Chain: "With chain", Finish: "Laminated" }. */
+  /** Selected variant options, e.g. { Chain: "With chain" }. */
   options: Record<string, string>;
   orientation: Orientation;
   sides: Record<SideId, SideDesign>;

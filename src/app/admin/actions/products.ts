@@ -133,7 +133,7 @@ const variantInput = z.object({
   stock: z.number().int().min(0, "Stock can't be negative.").max(1_000_000),
 });
 
-/** "Chain: With chain, Finish: Laminated" → { Chain: "With chain", Finish: "Laminated" } */
+/** "Chain: With chain, Size: A4" → { Chain: "With chain", Size: "A4" } */
 function parseOptions(text: string) {
   const out: Record<string, string> = {};
   for (const part of text.split(/[,\n]/)) {

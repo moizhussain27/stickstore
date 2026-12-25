@@ -79,7 +79,7 @@ export function VariantsEditor({ productId, variants, basePrice }: { productId: 
               <div className="grid gap-3 md:grid-cols-12">
                 <label className="md:col-span-4">
                   <span className="mb-1 block text-[0.68rem] font-bold uppercase tracking-[0.08em] text-ink-mute">Name</span>
-                  <input className={inputClass} value={r.name} onChange={(e) => set(i, { name: e.target.value })} required placeholder="e.g. With chain · Laminated" />
+                  <input className={inputClass} value={r.name} onChange={(e) => set(i, { name: e.target.value })} required placeholder="e.g. With chain" />
                 </label>
                 <label className="md:col-span-2">
                   <span className="mb-1 block text-[0.68rem] font-bold uppercase tracking-[0.08em] text-ink-mute">Price</span>
@@ -91,7 +91,7 @@ export function VariantsEditor({ productId, variants, basePrice }: { productId: 
                 </label>
                 <label className="md:col-span-4">
                   <span className="mb-1 block text-[0.68rem] font-bold uppercase tracking-[0.08em] text-ink-mute">Options (for pickers)</span>
-                  <input className={inputClass} value={r.options} onChange={(e) => set(i, { options: e.target.value })} placeholder="Chain: With chain, Finish: Laminated" />
+                  <input className={inputClass} value={r.options} onChange={(e) => set(i, { options: e.target.value })} placeholder="Chain: With chain" />
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">

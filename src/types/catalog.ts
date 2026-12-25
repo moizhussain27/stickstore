@@ -19,7 +19,7 @@ export type ProductVariant = {
   id: string;
   name: string;
   sku: string | null;
-  /** e.g. { Chain: "With chain", Finish: "Laminated" } — drives the option pickers. */
+  /** e.g. { Chain: "With chain" } — drives the option pickers. */
   options: Record<string, string>;
   /** null → falls back to product.basePrice */
   price: number | null;

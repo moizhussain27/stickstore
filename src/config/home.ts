@@ -15,7 +15,7 @@ export const categoryArt: Record<
   "custom-posters": { headline: "Your photo, poster-sized.", formatsLabel: "Formats" },
   "keychains-pvc-cards": {
     headline: "Your favourite character, on your keys.",
-    description: "With or without chain. Normal Rs 550, laminated Rs 700.",
+    description: "With or without chain. Rs 550 each.",
     image: "/images/journey/keychain-luffy.webp",
     extraImages: ["/images/journey/keychain-gojo.webp", "/images/journey/keychain-itachi.webp"],
     formatsLabel: "Options",
@@ -64,7 +64,7 @@ export const reasons = [
   {
     icon: "format",
     title: "A format for every space",
-    body: "A4, A5, Wanted, Hexagon, laminated PVC cards and laminated sticker packs.",
+    body: "A4, A5, Wanted, Hexagon, PVC cards and laminated sticker packs.",
   },
 ] as const;
 

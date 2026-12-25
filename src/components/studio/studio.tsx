@@ -477,7 +477,6 @@ export function Studio({ products }: { products: StudioProduct[] }) {
                 kind={shape.kind}
                 aspect={aspect}
                 chain={design.options.Chain === "With chain"}
-                laminated={design.options.Finish === "Laminated"}
                 front={canvases?.front ?? null}
                 back={shape.twoSided ? canvases?.back ?? null : null}
                 version={version}

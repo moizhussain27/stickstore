@@ -3,7 +3,7 @@
 begin;
 
 insert into public.categories (slug, name, description, image_url, sort_order) values ('custom-posters', 'Custom Posters', 'Your photo, your idea, your wall. A4, A5, Wanted and Hexagon.', '/images/custom-portrait.jpg', 0) on conflict (slug) do nothing;
-insert into public.categories (slug, name, description, image_url, sort_order) values ('keychains-pvc-cards', 'Keychains & PVC Cards', 'Pocket-sized prints. With or without chain, normal or laminated.', '/images/keychain-card.jpg', 1) on conflict (slug) do nothing;
+insert into public.categories (slug, name, description, image_url, sort_order) values ('keychains-pvc-cards', 'Keychains & PVC Cards', 'Pocket-sized prints. With or without chain.', '/images/keychain-card.jpg', 1) on conflict (slug) do nothing;
 insert into public.categories (slug, name, description, image_url, sort_order) values ('posters', 'Posters', 'Ready-made designs in A4 and A5.', '/images/poster-flowers.jpg', 2) on conflict (slug) do nothing;
 insert into public.categories (slug, name, description, image_url, sort_order) values ('mix-packs', 'Mix Packs', 'Cover a whole wall in one go. 21, 50 or 100 posters.', '/images/mix-pack.jpg', 3) on conflict (slug) do nothing;
 insert into public.categories (slug, name, description, image_url, sort_order) values ('sticker-packs', 'Sticker Packs', 'Laptops, bottles, notebooks. 50 or 100 stickers a pack.', '/images/sticker-pack.jpg', 4) on conflict (slug) do nothing;
@@ -34,13 +34,11 @@ insert into public.product_images (product_id, url, alt, sort_order) select id, 
 insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'Standard', 'CP-HEX', '{}'::jsonb, 0 from public.products where slug = 'custom-hexagon-poster' on conflict (sku) do nothing;
 
 insert into public.products (category_id, slug, name, tagline, description, promo_group, is_customizable, is_featured, is_bestseller, sort_order)
-select id, 'keychain-pvc-card', 'Keychain / PVC Card', 'Your design, on your keys.', 'Sturdy PVC card printed both sides. Choose with or without a ball chain, and normal or laminated finish.', 'keychain', true, true, true, 4
+select id, 'keychain-pvc-card', 'Keychain / PVC Card', 'Your design, on your keys.', 'Sturdy PVC card printed both sides. Choose with or without a ball chain.', 'keychain', true, true, true, 4
 from public.categories where slug = 'keychains-pvc-cards' on conflict (slug) do nothing;
 insert into public.product_images (product_id, url, alt, sort_order) select id, '/images/keychain-card.jpg', 'PVC card keychains with ball chains', 0 from public.products where slug = 'keychain-pvc-card';
-insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'With chain · Normal', 'KC-CH-N', '{"Chain":"With chain","Finish":"Normal"}'::jsonb, 0 from public.products where slug = 'keychain-pvc-card' on conflict (sku) do nothing;
-insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'With chain · Laminated', 'KC-CH-L', '{"Chain":"With chain","Finish":"Laminated"}'::jsonb, 1 from public.products where slug = 'keychain-pvc-card' on conflict (sku) do nothing;
-insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'Without chain · Normal', 'KC-NC-N', '{"Chain":"Without chain","Finish":"Normal"}'::jsonb, 2 from public.products where slug = 'keychain-pvc-card' on conflict (sku) do nothing;
-insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'Without chain · Laminated', 'KC-NC-L', '{"Chain":"Without chain","Finish":"Laminated"}'::jsonb, 3 from public.products where slug = 'keychain-pvc-card' on conflict (sku) do nothing;
+insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'With chain', 'KC-CH-N', '{"Chain":"With chain"}'::jsonb, 0 from public.products where slug = 'keychain-pvc-card' on conflict (sku) do nothing;
+insert into public.product_variants (product_id, name, sku, options, sort_order) select id, 'Without chain', 'KC-NC-N', '{"Chain":"Without chain"}'::jsonb, 2 from public.products where slug = 'keychain-pvc-card' on conflict (sku) do nothing;
 
 insert into public.products (category_id, slug, name, tagline, description, promo_group, is_customizable, is_featured, is_bestseller, sort_order)
 select id, 'a4-poster', 'A4 Poster', 'Ready to tape up.', 'Pick from our designs, printed on A4 (21 × 29.7 cm).', 'a4', false, true, true, 5

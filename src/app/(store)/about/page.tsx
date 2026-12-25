@@ -21,7 +21,7 @@ const pillars = [
   {
     icon: Layers,
     title: "Made to Stick & Last",
-    body: "Die-cut sticker packs and sturdy PVC card keychains (normal or laminated, with or without chain) built for everyday carry.",
+    body: "Die-cut sticker packs and sturdy PVC card keychains (with or without chain) built for everyday carry.",
   },
   {
     icon: Gift,
@@ -50,7 +50,7 @@ export default function AboutPage() {
             STICKSTORE started with a simple idea: decorating your space, laptop, or keyring shouldn&apos;t mean settling for generic prints or waiting weeks for overseas shipping.
           </p>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
-            Whether it&apos;s a custom Wanted poster for a friend&apos;s birthday, a honeycomb of hexagon prints, laminated PVC keychains, sticker sheets, or coloring books for younger artists — everything is packed carefully and delivered Cash on Delivery.
+            Whether it&apos;s a custom Wanted poster for a friend&apos;s birthday, a honeycomb of hexagon prints, PVC keychains, sticker sheets, or coloring books for younger artists — everything is packed carefully and delivered Cash on Delivery.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/shop" size="lg">

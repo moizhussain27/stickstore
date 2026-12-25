@@ -13,7 +13,6 @@ export type SceneProps = {
   /** Printable face aspect (w/h). */
   aspect: number;
   chain: boolean;
-  laminated: boolean;
   front: HTMLCanvasElement | null;
   back: HTMLCanvasElement | null;
   /** Increments whenever the canvases were redrawn. */
@@ -136,7 +135,7 @@ function SoftShadow({ y, width }: { y: number; width: number }) {
   );
 }
 
-function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pick<SceneProps, "kind" | "aspect" | "chain" | "laminated" | "front" | "back" | "version">) {
+function PrintPiece({ kind, aspect, chain, front, back, version }: Pick<SceneProps, "kind" | "aspect" | "chain" | "front" | "back" | "version">) {
   const { W, H } = dims(kind, aspect);
   const depth = DEPTH[kind];
   const frontTex = useCanvasTexture(front, version);
@@ -156,16 +155,11 @@ function PrintPiece({ kind, aspect, chain, laminated, front, back, version }: Pi
   }, [geo]);
 
   const bodyColor = kind === "card" ? "#f2f2f0" : "#f1ede4";
-  const glossy = laminated && kind === "card";
-  // Matte prints use the cheaper standard shader; only a laminated card needs the clearcoat one.
   // The key makes a fresh material whenever a face gains or loses its picture: a material built
   // without a texture never starts showing one later (e.g. a poster's plain back becoming a keychain back).
-  const faceMaterial = (map: THREE.Texture | null) =>
-    glossy ? (
-      <meshPhysicalMaterial key={`gloss-${map ? "map" : "plain"}`} map={map} color={map ? "#ffffff" : bodyColor} roughness={0.28} clearcoat={1} clearcoatRoughness={0.12} />
-    ) : (
-      <meshStandardMaterial key={`matte-${map ? "map" : "plain"}`} map={map} color={map ? "#ffffff" : bodyColor} roughness={kind === "card" ? 0.6 : 0.88} />
-    );
+  const faceMaterial = (map: THREE.Texture | null) => (
+    <meshStandardMaterial key={map ? "map" : "plain"} map={map} color={map ? "#ffffff" : bodyColor} roughness={kind === "card" ? 0.6 : 0.88} />
+  );
 
   return (
     <group>
@@ -361,7 +355,7 @@ function Rig(props: SceneProps) {
       <group position-y={lift}>
         <group ref={reveal}>
           <group ref={spin}>
-            <PrintPiece kind={shown.kind} aspect={shown.aspect} chain={shown.chain} laminated={props.laminated} front={props.front} back={props.back} version={props.version} />
+            <PrintPiece kind={shown.kind} aspect={shown.aspect} chain={shown.chain} front={props.front} back={props.back} version={props.version} />
           </group>
         </group>
       </group>

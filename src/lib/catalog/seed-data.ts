@@ -32,7 +32,7 @@ export const seedCategories = [
   {
     slug: "keychains-pvc-cards",
     name: "Keychains & PVC Cards",
-    description: "Pocket-sized prints. With or without chain, normal or laminated.",
+    description: "Pocket-sized prints. With or without chain.",
     imageUrl: "/images/keychain-card.jpg",
   },
   {
@@ -126,17 +126,15 @@ export const seedProducts: SeedProduct[] = [
     name: "Keychain / PVC Card",
     tagline: "Your design, on your keys.",
     description:
-      "Sturdy PVC card printed both sides. Choose with or without a ball chain, and normal or laminated finish.",
+      "Sturdy PVC card printed both sides. Choose with or without a ball chain.",
     promoGroup: "keychain",
     isCustomizable: true,
     isFeatured: true,
     isBestseller: true,
     images: [{ url: "/images/keychain-card.jpg", alt: "PVC card keychains with ball chains" }],
     variants: [
-      { name: "With chain · Normal", sku: "KC-CH-N", options: { Chain: "With chain", Finish: "Normal" } },
-      { name: "With chain · Laminated", sku: "KC-CH-L", options: { Chain: "With chain", Finish: "Laminated" } },
-      { name: "Without chain · Normal", sku: "KC-NC-N", options: { Chain: "Without chain", Finish: "Normal" } },
-      { name: "Without chain · Laminated", sku: "KC-NC-L", options: { Chain: "Without chain", Finish: "Laminated" } },
+      { name: "With chain", sku: "KC-CH-N", options: { Chain: "With chain" } },
+      { name: "Without chain", sku: "KC-NC-N", options: { Chain: "Without chain" } },
     ],
   },
   {
